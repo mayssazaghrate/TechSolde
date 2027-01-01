@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="fr">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1"
+  />
+  <title>TechSolde · Administration</title
+  ><link rel="stylesheet" href="/style.css" />
+  <body>
+    <aside hidden>
+      <div class="brand"><b>ϟ</b>TechSolde</div>
+      <small>SERVICES</small>
+      <nav></nav>
+      <footer>
+        <a href="/openapi.json" target="_blank">Contrat OpenAPI ↗</a>
+        <div id="profile"></div>
+      </footer>
+    </aside>
+    <main>
+      <header hidden>
+        <button id="menu" aria-label="Menu">☰</button>Administration
+        <span>›</span> <strong>Utilisateurs et rôles</strong
+        ><em>Service en ligne</em>
+      </header>
+      <section id="workspace" hidden>
+        <div class="row">
+          <h1>Utilisateurs et rôles</h1>
+          <button class="primary" id="add"></button>
+        </div>
+        <div id="stats"></div>
+        <article>
+          <div id="tabs">
+            <button id="users">Utilisateurs</button
+            ><button id="roles">Rôles</button>
+          </div>
+          <div class="row filters">
+            <label id="search"></label
+            ><select id="status" aria-label="Statut">
+              <option value="">Tous les statuts</option>
+              <option value="1">Actifs</option>
+              <option value="0">Désactivés</option>
+            </select>
+          </div>
+          <div class="scroll">
+            <table>
+              <thead></thead>
+              <tbody></tbody>
+            </table>
+          </div>
+          <div class="row bottom">
+            <span id="count"></span
+            ><button id="prev" aria-label="Précédent">‹</button
+            ><strong id="page"></strong
+            ><button id="next" aria-label="Suivant">›</button>
+          </div>
+        </article>
+      </section>
+      <section id="auth" hidden>
+        <form id="login">
+          <div class="brand"><b>ϟ</b>TechSolde</div>
+          <h1>Connexion</h1>
+          <label hidden>Nom complet<input name="name" maxlength="80" /></label>
+          <label
+            >Adresse e-mail<input name="email" type="email" required
+          /></label>
+          <label
+            >Mot de passe<input
+              name="password"
+              type="password"
+              minlength="8"
+              maxlength="128"
+              required
+          /></label>
+          <output></output><button class="primary">Se connecter</button
+          ><button type="button" id="switch">Créer un compte client</button>
+        </form>
+      </section>
+      <section id="client" hidden></section>
+    </main>
+    <dialog><form id="edit"></form></dialog>
+    <div role="alert" hidden></div>
+    <script src="/app.js" type="module"></script>
+  </body>
+</html>
