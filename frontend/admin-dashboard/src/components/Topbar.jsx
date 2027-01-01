@@ -1,6 +1,7 @@
 import { Bell, ChevronDown, Menu, Search } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
+import { adminLogin, signOut } from '../services/api-client.js';
 import { navigationItems } from './Sidebar.jsx';
 
 function getTitle(pathname) {
@@ -49,11 +50,12 @@ export default function Topbar({ onMenuClick }) {
         </div>
         <button className="icon-button notification-button" aria-label="Notifications" onClick={() => navigate('/notifications')}><Bell size={19} /><span /></button>
         <div className="topbar-divider" />
+        {adminLogin ? <button className="button button-secondary" onClick={signOut}>Sign out</button> :
         <button className="profile-button" aria-label="Admin preview profile">
           <span className="avatar">A</span>
           <span className="profile-copy"><strong>Admin</strong><small>Workspace owner</small></span>
           <ChevronDown size={16} />
-        </button>
+        </button>}
       </div>
     </header>
   );

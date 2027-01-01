@@ -1,3 +1,4 @@
+import { login } from '../../shared/admin.mjs';
 import express from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
@@ -26,6 +27,7 @@ app.get('/api/health', (request, response) => {
     data: { status: connected ? 'ok' : 'database disconnected', database: connected ? 'connected' : 'disconnected' }
   });
 });
+app.post('/api/auth/login', login);
 app.use('/api/promotions', promotionRoutes);
 app.use('/api/coupons', couponRoutes);
 app.use(notFoundHandler);

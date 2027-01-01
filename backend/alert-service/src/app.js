@@ -1,3 +1,4 @@
+import { requireAdmin } from '../../shared/admin.mjs';
 import express from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
@@ -33,6 +34,7 @@ app.get('/api/health', asyncHandler(async (request, response) => {
     }
   });
 }));
+app.use('/api', requireAdmin);
 app.use('/api/alerts', requireDatabase, alertRoutes);
 app.use(notFoundHandler);
 app.use(errorHandler);

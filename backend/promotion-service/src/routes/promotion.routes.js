@@ -1,3 +1,4 @@
+import { requireAdmin } from '../../../shared/admin.mjs';
 import { Router } from 'express';
 import { discountSchema } from '../validators/discount.validator.js';
 import {
@@ -18,8 +19,8 @@ router.post('/preview', validate(discountSchema), checkPromotion);
 router.get('/', listPromotions);
 router.get('/stats', getPromotionStats);
 router.get('/:id', getPromotion);
-router.post('/', validate(promotionSchema), createPromotion);
-router.put('/:id', validate(promotionUpdateSchema, { partial: true }), updatePromotion);
-router.delete('/:id', deletePromotion);
+router.post('/', requireAdmin, validate(promotionSchema), createPromotion);
+router.put('/:id', requireAdmin, validate(promotionUpdateSchema, { partial: true }), updatePromotion);
+router.delete('/:id', requireAdmin, deletePromotion);
 
 export default router;

@@ -1,10 +1,29 @@
 import axios from 'axios';
 import { serviceUrls } from '../utils/service-config.js';
 
+export const adminLogin = import.meta.env.VITE_ADMIN_LOGIN === 'true';
+
+export function signOut() {
+  sessionStorage.removeItem('adminToken');
+  window.location.reload();
+}
+
 export function getServiceApiClient(service) {
   const baseURL = serviceUrls[service];
   if (!baseURL) throw new Error(`Configure an API URL for the "${service}" service.`);
-  return axios.create({ baseURL, headers: { 'Content-Type': 'application/json' }, timeout: 10000 });
+  const client = axios.create({ baseURL, headers: { 'Content-Type': 'application/json' }, timeout: 10000 });
+  if (['alerts', 'promotions'].includes(service) && adminLogin) {
+    client.interceptors.request.use((config) => {
+      const token = sessionStorage.getItem('adminToken');
+      if (token) config.headers.Authorization = 'Bearer ' + token;
+      return config;
+    });
+    client.interceptors.response.use(undefined, (error) => {
+      if (error.response?.status === 401 && sessionStorage.getItem('adminToken')) signOut();
+      return Promise.reject(error);
+    });
+  }
+  return client;
 }
 
 export const promotionApi = getServiceApiClient('promotions');

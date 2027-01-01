@@ -1,3 +1,4 @@
+import { requireAdmin } from '../../../shared/admin.mjs';
 import { Router } from 'express';
 import { discountSchema } from '../validators/discount.validator.js';
 import {
@@ -15,11 +16,11 @@ import { couponSchema, couponUpdateSchema } from '../validators/coupon.validator
 const router = Router();
 
 router.post('/preview', validate(discountSchema), previewCoupon);
-router.post('/redeem', validate(discountSchema), redeemCoupon);
+router.post('/redeem', requireAdmin, validate(discountSchema), redeemCoupon);
 router.get('/', listCoupons);
 router.get('/:id', getCoupon);
-router.post('/', validate(couponSchema), createCoupon);
-router.put('/:id', validate(couponUpdateSchema, { partial: true }), updateCoupon);
-router.delete('/:id', deleteCoupon);
+router.post('/', requireAdmin, validate(couponSchema), createCoupon);
+router.put('/:id', requireAdmin, validate(couponUpdateSchema, { partial: true }), updateCoupon);
+router.delete('/:id', requireAdmin, deleteCoupon);
 
 export default router;

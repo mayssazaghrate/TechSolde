@@ -5,6 +5,18 @@ import app from '../src/app.js';
 import { connectDatabase } from '../src/config/database.js';
 
 describe('when MongoDB is unavailable', () => {
+  it('guards alert data and scans when identity checks are enabled', async () => {
+    const original = process.env.IDENTITY_API_URL;
+    process.env.IDENTITY_API_URL = 'http://identity/api';
+    try {
+      await request(app).get('/api/alerts/scan/history').expect(401);
+      await request(app).post('/api/alerts/scan').send({}).expect(401);
+    } finally {
+      if (original === undefined) delete process.env.IDENTITY_API_URL;
+      else process.env.IDENTITY_API_URL = original;
+    }
+  });
+
   it('answers 503 on alert routes instead of hanging', async () => {
     const response = await request(app).get('/api/alerts');
     expect(response.status).toBe(503);
