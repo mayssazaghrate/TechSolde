@@ -4,33 +4,22 @@ This is your quick guide for running the project and showing it to your professo
 
 ## What this project does
 
-TechSolde is a university e-commerce project for discounted technology products. **Your part is the Promotion Service**, which manages promotions and coupons. The admin website lets you create, view, change, and delete them. The information is saved in MongoDB.
+The dashboard manages promotions, coupons and alerts. The Alert Service scans active offers over HTTP and tracks issues through acknowledgement and resolution.
 
-The other dashboard sections are placeholders for your teammates' services. Login/authentication is not implemented.
+## Run locally
 
-## Tomorrow: start the project
+With MongoDB running, open a terminal in each of `backend/promotion-service`, `backend/alert-service` and `frontend/admin-dashboard`. Run `npm ci` once, copy `.env.example` to `.env` if missing and run `npm run dev` in each. Open http://localhost:5173.
 
-MongoDB has already been installed on this computer. Open **two PowerShell terminals** in the project folder. Keep both terminals open while you use the project.
+Alternatively, `docker compose up --build` at the root runs MongoDB, Consul and both APIs. Start the dashboard separately. Check the services at http://localhost:8500/ui and the APIs at http://localhost:5003/api/health and http://localhost:5004/api/health. With Consul configured, scans use a passing Promotion Service instance.
 
-**Terminal 1 — Promotion API**
+## Demo a coupon alert
 
-```powershell
-cd "C:\Users\R I B\Desktop\Storeproject\backend\promotion-service"
-npm run dev
-```
+1. Create an active coupon expiring next week with a limit of one. Click the calculator to preview a subtotal, then choose **Redeem one use**.
+2. Open **Alerts**, choose **Scan Now** and find the critical coupon alert. Acknowledge it.
+3. Increase the coupon limit to five and scan again. Check the resolved alert and **Scan history**.
+4. For an automated demo import [Checkout and alerts](docs/Checkout-Alerts.postman_collection.json) into Postman and run in order. Use demo databases because the scans process all active offers. The collection removes its temporary promotion, coupon and alert. Scan history remains.
 
-Wait for `Promotion Service listening at http://localhost:5003`.
-
-**Terminal 2 — Admin website**
-
-```powershell
-cd "C:\Users\R I B\Desktop\Storeproject\frontend\admin-dashboard"
-npm run dev
-```
-
-Open **http://localhost:5173** in your browser. The MongoDB Windows service starts automatically. Check the API is connected by opening **http://localhost:5003/api/health**; look for `"database":"connected"`.
-
-If PowerShell says the API port is already in use, it may already be running. Try the health link before starting it again.
+Local mode allows unauthenticated access. See [administrator access](INTEGRATION_GUIDE.md#administrator-access) to connect an identity provider.
 
 ## What to show your professor
 

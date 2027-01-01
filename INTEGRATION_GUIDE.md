@@ -1,6 +1,6 @@
 # TechSolde Admin Dashboard Integration Guide
 
-This React dashboard is a shared interface for the TechSolde microservices. Promotion and Coupon CRUD use the Promotion Service; other sections remain explicit placeholders until their service owners integrate them.
+This React dashboard is a shared interface for the TechSolde microservices. Promotions and coupons use the Promotion Service. Alerts and scan history use the Alert Service.
 
 ## 1. Clone the repository
 
@@ -93,6 +93,8 @@ npm run build
 
 Check that your own service is running, the environment variable points to its `/api` base URL, errors are visible to the user, and the placeholder has been removed only after the integration is functional. Add tests in the service that owns the corresponding API.
 
-## Authentication reminder
+## Administrator access
 
-The current dashboard is an unauthenticated local coursework preview. It does not implement admin login or authorization. Coordinate with the User Service owner to integrate real authentication, and protect every service's write operations before public deployment.
+To enable protection, set `IDENTITY_API_URL` on both APIs to a trusted identity service base ending in `/api`. Use an address reachable from each container for Compose. Set `VITE_ADMIN_LOGIN=true` in the dashboard environment and restart all three. Leave these settings unset only for a local demo.
+
+The dashboard signs in through `POST /api/auth/login` on port 5003 with JSON email and password. For Postman, copy `data.token` into the collection's local `adminToken` variable without the Bearer prefix. Avoid exporting tokens. Each protected request checks the bearer token via `GET /auth/me` on the identity API and requires numeric `active=1` and `roleId=1`. All Alert routes and Promotion writes, including redemption, are protected. Health, offer reads and discount previews stay public.

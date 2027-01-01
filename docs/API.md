@@ -21,6 +21,19 @@ All endpoints return JSON. An entity response is wrapped as `{ "success": true, 
 
 Errors use `{ "success": false, "error": { "message": "...", "details": [] } }`. `details` appears when field-level validation information is available.
 
+## Checkout and scan history
+
+Use JSON `{"code":"SAVE10","subtotal":100}` with a positive EUR subtotal and at most two decimals. Codes are case-insensitive.
+
+| Method and path | Behavior |
+| --- | --- |
+| POST /promotions/preview | Check the enabled flag and schedule, then return code, subtotal, discountAmount and total. |
+| POST /coupons/preview | Check availability and return the price, usedCount and remainingUses (null for unlimited). |
+| POST /coupons/redeem | Consume one available use atomically and return the updated quote. Each successful call consumes one use. |
+| GET /alerts/scan/history | On port 5004, list recent runs newest first. Optional status is success or failed. Limit is 1–50, default 10. |
+
+Invalid input returns 400, unknown codes 404 and unavailable offers 409. See [administrator access](../INTEGRATION_GUIDE.md#administrator-access) for protected deployments.
+
 ## Health
 
 ### `GET /health`
