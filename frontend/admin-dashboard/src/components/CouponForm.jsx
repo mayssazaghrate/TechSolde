@@ -53,9 +53,10 @@ export default function CouponForm({ open, record, onClose, onSubmit }) {
         ...values,
         code: values.code.trim().toUpperCase(),
         discountValue: Number(values.discountValue),
-        ...(!record || Number(values.usedCount) !== record.usedCount ? { usedCount: Number(values.usedCount) } : {}),
+        usedCount: Number(values.usedCount),
         expirationDate: `${values.expirationDate}T23:59:59.999Z`
       };
+      if (record && payload.usedCount === record.usedCount) delete payload.usedCount;
       if (values.usageLimit === '') payload.usageLimit = null;
       else payload.usageLimit = Number(values.usageLimit);
       await onSubmit(payload);
