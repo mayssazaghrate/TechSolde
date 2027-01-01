@@ -1,5 +1,7 @@
 import { Router } from 'express';
+import { discountSchema } from '../validators/discount.validator.js';
 import {
+  checkPromotion,
   createPromotion,
   deletePromotion,
   getPromotion,
@@ -12,6 +14,7 @@ import { promotionSchema, promotionUpdateSchema } from '../validators/promotion.
 
 const router = Router();
 
+router.post('/preview', validate(discountSchema), checkPromotion);
 router.get('/', listPromotions);
 router.get('/stats', getPromotionStats);
 router.get('/:id', getPromotion);

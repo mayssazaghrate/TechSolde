@@ -1,3 +1,4 @@
+import { applyCoupon } from '../services/discount.service.js';
 import { Coupon } from '../models/coupon.model.js';
 import { couponSchema } from '../validators/coupon.validator.js';
 import { asyncHandler } from '../utils/async-handler.js';
@@ -28,4 +29,12 @@ export const deleteCoupon = asyncHandler(async (request, response) => {
   const coupon = await Coupon.findByIdAndDelete(request.params.id);
   if (!coupon) throw new ApiError(404, 'Coupon not found.');
   response.json({ success: true, message: 'Coupon deleted successfully.', data: { id: coupon.id } });
+});
+
+export const previewCoupon = asyncHandler(async (request, response) => {
+  response.json({ success: true, data: await applyCoupon(request.validatedBody) });
+});
+
+export const redeemCoupon = asyncHandler(async (request, response) => {
+  response.json({ success: true, data: await applyCoupon(request.validatedBody, true) });
 });

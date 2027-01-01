@@ -199,3 +199,49 @@ it('reports a disconnected database from the health endpoint', async () => {
   expect(response.status).toBe(503);
   expect(response.body.data.database).toBe('disconnected');
 });
+
+describe('Checkout', () => {
+  const preview = (body) => request(app).post('/api/promotions/preview').send(body);
+  const input = { code: ' student10 ', subtotal: 10.05 };
+
+  it('rounds to cents, caps fixed discounts and respects the schedule', async () => {
+    const offer = { ...promotionInput, startDate: new Date(0), endDate: new Date(Date.now() + 60000) };
+    const find = vi.spyOn(Promotion, 'findOne').mockResolvedValue(offer);
+    expect((await preview(input)).body.data).toMatchObject({ discountAmount: 1.01, total: 9.04 });
+    expect(find).toHaveBeenCalledWith({ code: 'STUDENT10' });
+    find.mockResolvedValue({ ...offer, discountType: 'fixed', discountValue: 30 });
+    expect((await preview(input)).body.data.total).toBe(0);
+    find.mockResolvedValue({ ...offer, startDate: new Date(Date.now() + 30000) });
+    await preview(input).expect(409);
+    find.mockResolvedValue({ ...offer, isActive: false });
+    await preview(input).expect(409);
+    find.mockResolvedValue({ ...offer, endDate: new Date(1) });
+    await preview(input).expect(409);
+    find.mockResolvedValue(null);
+    await preview(input).expect(404);
+  });
+
+  it.each([0, -1, null, '100', 1.005])('rejects invalid subtotal %j', async (subtotal) => {
+    await preview({ ...input, subtotal }).expect(400);
+  });
+
+  it('previews without a write and rejects unavailable redemptions', async () => {
+    vi.spyOn(Coupon, 'findOne').mockResolvedValue(couponInput);
+    const update = vi.spyOn(Coupon, 'findOneAndUpdate').mockResolvedValue(null);
+    vi.spyOn(Coupon, 'exists').mockResolvedValue({ _id: 'existing' });
+    const response = await request(app).post('/api/coupons/preview').send(input).expect(200);
+    expect(response.body.data.remainingUses).toBe(96);
+    expect(update).not.toHaveBeenCalled();
+    await request(app).post('/api/coupons/redeem').send(input).expect(409);
+    expect(update).toHaveBeenCalledWith(expect.objectContaining({ isActive: true, code: 'STUDENT10' }),
+      { $inc: { usedCount: 1 } }, { new: true });
+  });
+
+  it('keeps the redemption count during a limit-only edit', async () => {
+    const coupon = makeRecord(Coupon, couponInput);
+    vi.spyOn(Coupon, 'findById').mockResolvedValue(coupon);
+    vi.spyOn(coupon, 'save').mockResolvedValue(coupon);
+    const response = await request(app).put('/api/coupons/' + coupon.id).send({ usageLimit: 9 }).expect(200);
+    expect(response.body.data.usedCount).toBe(4);
+  });
+});

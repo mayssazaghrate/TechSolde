@@ -1,3 +1,4 @@
+import { previewPromotion } from '../services/discount.service.js';
 import { Promotion } from '../models/promotion.model.js';
 import { Coupon } from '../models/coupon.model.js';
 import { promotionSchema } from '../validators/promotion.validator.js';
@@ -60,4 +61,8 @@ export const getPromotionStats = asyncHandler(async (request, response) => {
     success: true,
     data: { totalPromotions, activePromotions, expiredPromotions, upcomingPromotions, totalCoupons, availableCoupons }
   });
+});
+
+export const checkPromotion = asyncHandler(async (request, response) => {
+  response.json({ success: true, data: await previewPromotion(request.validatedBody) });
 });

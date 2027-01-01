@@ -53,7 +53,7 @@ export default function CouponForm({ open, record, onClose, onSubmit }) {
         ...values,
         code: values.code.trim().toUpperCase(),
         discountValue: Number(values.discountValue),
-        usedCount: Number(values.usedCount),
+        ...(!record || Number(values.usedCount) !== record.usedCount ? { usedCount: Number(values.usedCount) } : {}),
         expirationDate: `${values.expirationDate}T23:59:59.999Z`
       };
       if (values.usageLimit === '') payload.usageLimit = null;

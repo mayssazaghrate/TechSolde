@@ -16,7 +16,10 @@ export function validate(schema, { partial = false } = {}) {
       );
     }
 
-    request.validatedBody = result.data;
+    // Zod also fills defaults inside partial schemas. An omitted usage count must survive edits.
+    request.validatedBody = partial
+      ? Object.fromEntries(Object.entries(result.data).filter(([key]) => Object.hasOwn(request.body, key)))
+      : result.data;
     if (partial) request.isPartialUpdate = true;
     next();
   };

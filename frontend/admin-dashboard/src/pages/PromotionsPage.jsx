@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { Pencil, Plus, RefreshCw, Search, Trash2 } from 'lucide-react';
+import DiscountDialog from '../components/DiscountDialog.jsx';
+import { Calculator, Pencil, Plus, RefreshCw, Search, Trash2 } from 'lucide-react';
 import { useSearchParams } from 'react-router-dom';
 import { toast } from 'sonner';
 import PageHeader from '../components/PageHeader.jsx';
@@ -23,6 +24,7 @@ export default function PromotionsPage() {
   const records = usePagedRecords(listPromotions);
   const [formOpen, setFormOpen] = useState(false);
   const [selected, setSelected] = useState(null);
+  const [preview, setPreview] = useState(null);
   const [deleting, setDeleting] = useState(null);
   const [busy, setBusy] = useState(false);
 
@@ -71,7 +73,7 @@ export default function PromotionsPage() {
     { key: 'startDate', label: 'Start date', render: (row) => formatDate(row.startDate) },
     { key: 'endDate', label: 'End date', render: (row) => formatDate(row.endDate) },
     { key: 'isActive', label: 'Status', render: (row) => <StatusBadge tone={row.isActive ? 'success' : 'neutral'}>{row.isActive ? 'Active' : 'Inactive'}</StatusBadge> },
-    { key: 'actions', label: '', className: 'actions-cell', render: (row) => <div className="row-actions"><button title="Edit promotion" aria-label={`Edit ${row.title}`} onClick={() => { setSelected(row); setFormOpen(true); }}><Pencil size={15} /></button><button title="Delete promotion" aria-label={`Delete ${row.title}`} className="delete-action" onClick={() => setDeleting(row)}><Trash2 size={15} /></button></div> }
+    { key: 'actions', label: '', className: 'actions-cell', render: (row) => <div className="row-actions"><button title="Preview discount" aria-label={'Preview ' + row.code} onClick={() => setPreview(row.code)}><Calculator size={15} /></button><button title="Edit promotion" aria-label={`Edit ${row.title}`} onClick={() => { setSelected(row); setFormOpen(true); }}><Pencil size={15} /></button><button title="Delete promotion" aria-label={`Delete ${row.title}`} className="delete-action" onClick={() => setDeleting(row)}><Trash2 size={15} /></button></div> }
   ];
 
   return (
@@ -91,6 +93,7 @@ export default function PromotionsPage() {
         <Pagination meta={records.meta} page={records.page} setPage={records.setPage} loading={records.loading} />
       </section>
       <PromotionForm open={formOpen} record={selected} onClose={() => { setFormOpen(false); setSelected(null); }} onSubmit={save} />
+      {preview && <DiscountDialog resource="promotions" code={preview} onClose={() => setPreview(null)} onRedeemed={records.reload} />}
       <ConfirmDialog open={Boolean(deleting)} title="Delete this promotion?" description={deleting ? `“${deleting.title}” (${deleting.code}) will be permanently removed. This cannot be undone.` : ''} busy={busy} onCancel={() => !busy && setDeleting(null)} onConfirm={confirmDelete} />
     </>
   );

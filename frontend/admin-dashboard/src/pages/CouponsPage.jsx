@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { Pencil, Plus, RefreshCw, Search, TicketPercent, Trash2 } from 'lucide-react';
+import DiscountDialog from '../components/DiscountDialog.jsx';
+import { Calculator, Pencil, Plus, RefreshCw, Search, TicketPercent, Trash2 } from 'lucide-react';
 import { useSearchParams } from 'react-router-dom';
 import { toast } from 'sonner';
 import PageHeader from '../components/PageHeader.jsx';
@@ -21,6 +22,7 @@ export default function CouponsPage() {
   const records = usePagedRecords(listCoupons);
   const [formOpen, setFormOpen] = useState(false);
   const [selected, setSelected] = useState(null);
+  const [preview, setPreview] = useState(null);
   const [deleting, setDeleting] = useState(null);
   const [busy, setBusy] = useState(false);
 
@@ -68,7 +70,7 @@ export default function CouponsPage() {
     { key: 'usage', label: 'Usage', render: (row) => <div className="usage-cell"><strong>{row.usedCount}{row.usageLimit != null ? ` / ${row.usageLimit}` : ''}</strong>{row.usageLimit != null && <span className="usage-track"><i style={{ width: `${Math.min(100, row.usageLimit ? row.usedCount / row.usageLimit * 100 : 100)}%` }} /></span>}</div> },
     { key: 'expirationDate', label: 'Expires', render: (row) => formatDate(row.expirationDate) },
     { key: 'availability', label: 'Availability', render: (row) => { const availability = getCouponAvailability(row); return <StatusBadge tone={availability.tone}>{availability.label}</StatusBadge>; } },
-    { key: 'actions', label: '', className: 'actions-cell', render: (row) => <div className="row-actions"><button title="Edit coupon" aria-label={`Edit ${row.code}`} onClick={() => { setSelected(row); setFormOpen(true); }}><Pencil size={15} /></button><button title="Delete coupon" aria-label={`Delete ${row.code}`} className="delete-action" onClick={() => setDeleting(row)}><Trash2 size={15} /></button></div> }
+    { key: 'actions', label: '', className: 'actions-cell', render: (row) => <div className="row-actions"><button title="Preview discount" aria-label={'Preview ' + row.code} onClick={() => setPreview(row.code)}><Calculator size={15} /></button><button title="Edit coupon" aria-label={`Edit ${row.code}`} onClick={() => { setSelected(row); setFormOpen(true); }}><Pencil size={15} /></button><button title="Delete coupon" aria-label={`Delete ${row.code}`} className="delete-action" onClick={() => setDeleting(row)}><Trash2 size={15} /></button></div> }
   ];
 
   return (
@@ -88,6 +90,7 @@ export default function CouponsPage() {
         <Pagination meta={records.meta} page={records.page} setPage={records.setPage} loading={records.loading} />
       </section>
       <CouponForm open={formOpen} record={selected} onClose={() => { setFormOpen(false); setSelected(null); }} onSubmit={save} />
+      {preview && <DiscountDialog resource="coupons" code={preview} onClose={() => setPreview(null)} onRedeemed={records.reload} />}
       <ConfirmDialog open={Boolean(deleting)} title="Delete this coupon?" description={deleting ? `“${deleting.code}” will be permanently removed. This cannot be undone.` : ''} busy={busy} onCancel={() => !busy && setDeleting(null)} onConfirm={confirmDelete} />
     </>
   );

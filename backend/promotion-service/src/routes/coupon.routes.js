@@ -1,5 +1,8 @@
 import { Router } from 'express';
+import { discountSchema } from '../validators/discount.validator.js';
 import {
+  previewCoupon,
+  redeemCoupon,
   createCoupon,
   deleteCoupon,
   getCoupon,
@@ -11,6 +14,8 @@ import { couponSchema, couponUpdateSchema } from '../validators/coupon.validator
 
 const router = Router();
 
+router.post('/preview', validate(discountSchema), previewCoupon);
+router.post('/redeem', validate(discountSchema), redeemCoupon);
 router.get('/', listCoupons);
 router.get('/:id', getCoupon);
 router.post('/', validate(couponSchema), createCoupon);
