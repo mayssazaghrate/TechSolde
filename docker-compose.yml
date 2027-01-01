@@ -1,0 +1,87 @@
+services:
+  # 1. Service Discovery & Health Checks (Consul)
+  consul:
+    image: hashicorp/consul:1.20
+    container_name: consul
+    # -client=0.0.0.0 indispensable pour que les autres conteneurs joignent Consul sur le réseau Docker
+    command: agent -dev -client=0.0.0.0
+    ports:
+      - "8500:8500"
+      - "8600:8600/udp"
+    healthcheck:
+      test: ["CMD", "consul", "members"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    networks:
+      - microservices-net
+
+  # 2. Base de données MongoDB
+  mongo:
+    image: mongo:7
+    container_name: mongo
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongo_data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks:
+      - microservices-net
+
+  # 3. API Gateway (ce projet)
+  api-gateway:
+    build: .
+    container_name: api-gateway
+    ports:
+      - "3000:3000"
+    environment:
+      PORT: 3000
+      MONGO_URI: mongodb://mongo:27017/onlinestore
+      CONSUL_HOST: consul
+      CONSUL_PORT: 8500
+      SERVICE_NAME: api-gateway
+      # Nom DNS du conteneur sur le réseau Docker pour que Consul et discover() le joignent
+      SERVICE_ADDRESS: api-gateway
+    depends_on:
+      consul:
+        condition: service_healthy
+      mongo:
+        condition: service_healthy
+    restart: unless-stopped
+    networks:
+      - microservices-net
+
+  # ---------------------------------------------------------------------------
+  # Exemple pour brancher les microservices des coéquipiers sur le même réseau :
+  #
+  # user-service:
+  #   build: ../user-service
+  #   container_name: user-service
+  #   ports:
+  #     - "3001:3001"
+  #   environment:
+  #     PORT: 3001
+  #     MONGO_URI: mongodb://mongo:27017/userdb
+  #     CONSUL_HOST: consul
+  #     CONSUL_PORT: 8500
+  #     SERVICE_NAME: user-service
+  #     SERVICE_ADDRESS: user-service
+  #   depends_on:
+  #     consul:
+  #       condition: service_healthy
+  #     mongo:
+  #       condition: service_healthy
+  #   networks:
+  #     - microservices-net
+  # ---------------------------------------------------------------------------
+
+volumes:
+  mongo_data:
+
+networks:
+  microservices-net:
+    driver: bridge
