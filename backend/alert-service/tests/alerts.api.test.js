@@ -20,6 +20,7 @@ let fakeServer;
 
 function listHandler(resource) {
   return (req, res) => {
+    if (store.truncated) return res.json({ data: [], meta: { page: 1, totalItems: 5001, totalPages: 51 } });
     const page = Number(req.query.page ?? 1);
     const limit = Number(req.query.limit ?? 10);
     let items = store[resource];
@@ -311,6 +312,26 @@ describe('automatic detection scan', () => {
     expect(response.body.data.lastScan.status).toBe('success');
     expect(response.body.data.rules).toHaveLength(5);
     expect(response.body.data.rules.every((rule) => rule.enabled)).toBe(true);
+  });
+
+  it('keeps open findings on incomplete input and filters recent runs', async () => {
+    store.coupons = [coupon()];
+    await scan().expect(200);
+    store.truncated = true;
+    try {
+      await scan().expect(502);
+    } finally {
+      delete store.truncated;
+    }
+    expect(await Alert.countDocuments({ isOpen: true })).toBe(1);
+    const history = '/api/alerts/scan/history';
+    const last = await request(app).get(history + '?limit=1').expect(200);
+    expect(last.body.data).toHaveLength(1);
+    expect(last.body.data[0]).toMatchObject({ status: 'failed', autoResolved: 0 });
+    const successes = await request(app).get(history + '?status=success').expect(200);
+    expect(successes.body.data).toMatchObject([{ status: 'success', created: 1 }]);
+    await request(app).get(history + '?limit=51').expect(400);
+    await request(app).get(history + '?status=unknown').expect(400);
   });
 
   it('answers 502 and records a failed scan when the Promotion Service is unavailable', async () => {

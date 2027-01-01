@@ -9,6 +9,7 @@ import SeverityBadge from '../components/SeverityBadge.jsx';
 import ConfirmDialog from '../components/ConfirmDialog.jsx';
 import AlertForm from '../components/AlertForm.jsx';
 import AlertDetailsDialog from '../components/AlertDetailsDialog.jsx';
+import ScanHistory from '../components/ScanHistory.jsx';
 import DetectionPanel from '../components/DetectionPanel.jsx';
 import useAlertRecords from '../hooks/useAlertRecords.js';
 import { changeAlertStatus, createAlert, deleteAlert, getAlertStats, getScanStatus, runScan, updateAlert } from '../services/alert-service.js';
@@ -205,6 +206,7 @@ export default function AlertsPage() {
         <Pagination meta={records.meta} page={records.page} setPage={records.setPage} loading={records.loading} />
       </section>
 
+      <ScanHistory lastScanId={scanStatus?.lastScan?._id} />
       <AlertDetailsDialog alert={viewing} busyAction={busyAction} onClose={() => setViewing(null)} onAction={applyAction} onEdit={openEdit} onDelete={setDeleting} />
       <AlertForm open={formOpen} record={editing} onClose={() => { setFormOpen(false); setEditing(null); }} onSubmit={save} />
       <ConfirmDialog open={Boolean(deleting)} title="Delete this alert?" description={deleting ? `“${deleting.title}” will be permanently removed from MongoDB. This cannot be undone.` : ''} busy={deleteBusy} onCancel={() => !deleteBusy && setDeleting(null)} onConfirm={confirmDelete} />

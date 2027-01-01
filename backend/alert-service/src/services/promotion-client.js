@@ -31,10 +31,17 @@ async function fetchAllActive(resource) {
     if (!Array.isArray(body?.data)) {
       throw new ApiError(502, `Promotion Service returned an unexpected response for /${resource}.`);
     }
+    // Never auto-resolve unseen alerts from a partial or truncated scan.
+    totalPages = body.meta?.totalPages;
+    if (!Number.isInteger(totalPages) || totalPages < 0 || totalPages > MAX_PAGES
+        || body.meta.page !== page || !Number.isInteger(body.meta.totalItems)
+        || Math.ceil(body.meta.totalItems / PAGE_SIZE) !== totalPages
+        || body.data.length !== Math.min(PAGE_SIZE, body.meta.totalItems - items.length)) {
+      throw new ApiError(502, 'Incomplete Promotion Service data. Open alerts were preserved.');
+    }
     items.push(...body.data);
-    totalPages = body.meta?.totalPages ?? 1;
     page += 1;
-  } while (page <= totalPages && page <= MAX_PAGES);
+  } while (page <= totalPages);
 
   return items;
 }

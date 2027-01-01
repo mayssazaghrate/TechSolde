@@ -37,6 +37,11 @@ export async function getAlertStats() {
   return data.data;
 }
 
+export async function getScanHistory(status) {
+  const { data } = await alertApi.get('/alerts/scan/history', { params: { status: status || undefined } });
+  return data.data;
+}
+
 export async function getScanStatus() {
   const { data } = await alertApi.get('/alerts/scan/status');
   return data.data;
@@ -44,6 +49,6 @@ export async function getScanStatus() {
 
 // A scan calls the Promotion Service in turn, so it gets a longer timeout.
 export async function runScan() {
-  const { data } = await alertApi.post('/alerts/scan', null, { timeout: 30000 });
+  const { data } = await alertApi.post('/alerts/scan', {}, { timeout: 30000 });
   return data;
 }

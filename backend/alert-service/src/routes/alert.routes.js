@@ -8,6 +8,7 @@ import {
   listAlerts,
   reopenAlert,
   resolveAlert,
+  scanHistory,
   scanNow,
   scanStatus,
   updateAlert
@@ -23,6 +24,7 @@ router.param('id', validateObjectId);
 // Fixed paths must be declared before "/:id", otherwise "stats" would be read as an ID.
 router.get('/stats', getStats);
 router.get('/scan/status', scanStatus);
+router.get('/scan/history', scanHistory);
 router.post('/scan', scanNow);
 
 router.get('/', validateQuery(validateListQuery), listAlerts);

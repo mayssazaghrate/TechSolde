@@ -123,6 +123,10 @@ export async function runScan(trigger = 'manual') {
   }
 }
 
+export function getScanHistory(status, limit) {
+  return ScanRun.find(status ? { status } : {}).sort({ startedAt: -1, _id: -1 }).limit(limit).lean();
+}
+
 export async function getScanStatus() {
   const settings = getDetectionSettings();
   const [lastScan, lastSuccessfulScan] = await Promise.all([

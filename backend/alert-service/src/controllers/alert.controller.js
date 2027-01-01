@@ -1,7 +1,7 @@
 import { asyncHandler } from '../utils/async-handler.js';
 import { ApiError } from '../utils/api-error.js';
 import * as alertService from '../services/alert.service.js';
-import { getScanStatus, runScan } from '../services/detection.service.js';
+import { getScanHistory, getScanStatus, runScan } from '../services/detection.service.js';
 
 export const listAlerts = asyncHandler(async (request, response) => {
   const result = await alertService.listAlerts(request.validatedQuery);
@@ -57,4 +57,15 @@ export const scanNow = asyncHandler(async (request, response) => {
 
 export const scanStatus = asyncHandler(async (request, response) => {
   response.json({ success: true, data: await getScanStatus() });
+});
+
+export const scanHistory = asyncHandler(async (request, response) => {
+  const { status, limit = '10' } = request.query;
+  if (status !== undefined && !['success', 'failed'].includes(status)) {
+    throw new ApiError(400, 'Status must be success or failed.');
+  }
+  if (typeof limit !== 'string' || !/^[1-9]\d?$/.test(limit) || Number(limit) > 50) {
+    throw new ApiError(400, 'Limit must be a whole number between 1 and 50.');
+  }
+  response.json({ success: true, data: await getScanHistory(status, Number(limit)) });
 });
