@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>TechSolde · Promotions et coupons</title>
+    <link rel="stylesheet" href="/style.css" />
+  </head>
+  <body>
+    <aside hidden>
+      <div class="brand"><b>ϟ</b>TechSolde</div>
+      <small>SERVICES</small>
+      <nav></nav>
+      <footer><div id="profile"></div></footer>
+    </aside>
+    <main>
+      <header hidden>
+        <button id="menu" aria-label="Menu"></button>Administration
+        <span>›</span> <strong>Promotions et coupons</strong>
+      </header>
+      <section id="workspace" hidden>
+        <div class="row">
+          <h1>Promotions et coupons</h1>
+          <button class="primary" id="add"></button>
+        </div>
+        <div id="stats"></div>
+        <article>
+          <div id="tabs">
+            <button id="promotions">Promotions</button>
+            <button id="coupons">Coupons</button>
+          </div>
+          <div class="row filters">
+            <label id="search"></label>
+            <select id="status" aria-label="Statut"></select>
+          </div>
+          <div class="scroll">
+            <table>
+              <thead></thead>
+              <tbody></tbody>
+            </table>
+          </div>
+          <div class="row bottom">
+            <span id="count"></span>
+            <button id="prev" aria-label="Précédent"></button>
+            <strong id="page"></strong>
+            <button id="next" aria-label="Suivant"></button>
+          </div>
+        </article>
+      </section>
+      <section id="auth" hidden>
+        <form id="login">
+          <div class="brand"><b>ϟ</b>TechSolde</div>
+          <h1>Connexion</h1>
+          <label>Adresse e-mail
+            <input name="email" type="email" autocomplete="username" required />
+          </label>
+          <label>Mot de passe
+            <input name="password" type="password" autocomplete="current-password" required />
+          </label>
+          <output></output>
+          <button class="primary">Se connecter</button>
+        </form>
+      </section>
+      <section id="client" hidden>
+        <h1>Promotions en cours</h1>
+        <div id="offers"></div>
+      </section>
+    </main>
+    <dialog><form id="edit"></form></dialog>
+    <div role="alert" hidden></div>
+    <script src="/app.js" type="module"></script>
+  </body>
+</html>
