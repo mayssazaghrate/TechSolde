@@ -1,4 +1,5 @@
 import 'dotenv/config';
+import { registerService } from '../../shared/consul.mjs';
 import app from './app.js';
 import { connectDatabase, disconnectDatabase } from './config/database.js';
 
@@ -10,8 +11,14 @@ try {
     console.info(`Promotion Service listening at http://localhost:${port}`);
   });
 
+  const registration = registerService('promotion-service', port).catch((error) => {
+    console.warn('Consul registration failed:', error.message);
+  });
+
   const shutdown = async (signal) => {
     console.info(`${signal} received; closing Promotion Service.`);
+    const deregister = await registration;
+    if (deregister) await deregister().catch((error) => console.warn(error.message));
     server.close(async (error) => {
       if (error) {
         console.error('Failed to close the HTTP server cleanly.', error);

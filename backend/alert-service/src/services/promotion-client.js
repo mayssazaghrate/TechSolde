@@ -1,13 +1,22 @@
 // Reads promotions and coupons from the Promotion Service REST API using Node's built-in fetch.
 // The Alert Service never connects to the promotions database directly.
+import { promotionEndpoint } from '../../../shared/consul.mjs';
 import { ApiError } from '../utils/api-error.js';
 import { getDetectionSettings } from '../config/settings.js';
 
 const PAGE_SIZE = 100; // the Promotion Service accepts at most 100 items per page
 const MAX_PAGES = 50;
 
-async function getJson(path) {
-  const { promotionApiUrl, requestTimeoutMs } = getDetectionSettings();
+async function getEndpoint() {
+  try {
+    return await promotionEndpoint(getDetectionSettings().promotionApiUrl);
+  } catch {
+    throw new ApiError(502, 'Cannot discover a healthy Promotion Service in Consul.');
+  }
+}
+
+async function getJson(promotionApiUrl, path) {
+  const { requestTimeoutMs } = getDetectionSettings();
   let response;
   try {
     response = await fetch(`${promotionApiUrl}${path}`, { signal: AbortSignal.timeout(requestTimeoutMs) });
@@ -21,13 +30,13 @@ async function getJson(path) {
 }
 
 // Collects every page of active records, e.g. /promotions?status=active&page=1&limit=100
-async function fetchAllActive(resource) {
+async function fetchAllActive(url, resource) {
   const items = [];
   let page = 1;
   let totalPages = 1;
 
   do {
-    const body = await getJson(`/${resource}?status=active&page=${page}&limit=${PAGE_SIZE}`);
+    const body = await getJson(url, `/${resource}?status=active&page=${page}&limit=${PAGE_SIZE}`);
     if (!Array.isArray(body?.data)) {
       throw new ApiError(502, `Promotion Service returned an unexpected response for /${resource}.`);
     }
@@ -48,13 +57,14 @@ async function fetchAllActive(resource) {
 
 export async function fetchPromotionData() {
   // Both requests are sent at the same time; await waits for both answers.
-  const [promotions, coupons] = await Promise.all([fetchAllActive('promotions'), fetchAllActive('coupons')]);
+  const url = await getEndpoint();
+  const [promotions, coupons] = await Promise.all([fetchAllActive(url, 'promotions'), fetchAllActive(url, 'coupons')]);
   return { promotions, coupons };
 }
 
 export async function isPromotionServiceReachable() {
   try {
-    await getJson('/health');
+    await getJson(await getEndpoint(), '/health');
     return true;
   } catch {
     return false;
