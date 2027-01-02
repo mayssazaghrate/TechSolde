@@ -1,0 +1,456 @@
+{
+  "info": {
+    "name": "TechSolde · Checkout and alert lifecycle",
+    "description": "Run in order against demo databases. Scans evaluate all active offers. For protected services set adminToken to an administrator bearer token (without Bearer).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "offersUrl",
+      "value": "http://localhost:5003/api"
+    },
+    {
+      "key": "alertsUrl",
+      "value": "http://localhost:5004/api"
+    },
+    {
+      "key": "adminToken",
+      "value": ""
+    }
+  ],
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{adminToken}}",
+        "type": "string"
+      }
+    ]
+  },
+  "item": [
+    {
+      "name": "Create a scheduled promotion",
+      "request": {
+        "method": "POST",
+        "url": "{{offersUrl}}/promotions",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"title\": \"Demo price preview\",\n  \"code\": \"P{{code}}\",\n  \"discountType\": \"percentage\",\n  \"discountValue\": 15,\n  \"startDate\": \"{{start}}\",\n  \"endDate\": \"{{end}}\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.collectionVariables.set('code', 'RUN' + Date.now());",
+              "pm.collectionVariables.set('start', new Date(Date.now()-86400000).toISOString());",
+              "pm.collectionVariables.set('end', new Date(Date.now()+604800000).toISOString());"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+              "const payload = pm.response.json().data;",
+              "pm.collectionVariables.set('promoId', payload._id);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Check promotion price",
+      "request": {
+        "method": "POST",
+        "url": "{{offersUrl}}/promotions/preview",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"code\": \"P{{code}}\",\n  \"subtotal\": 100\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+              "const payload = pm.response.json().data;",
+              "pm.test('15 percent off', () => pm.expect(payload.total).to.equal(85));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Create one-use coupon",
+      "request": {
+        "method": "POST",
+        "url": "{{offersUrl}}/coupons",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"code\": \"{{code}}\",\n  \"discountType\": \"fixed\",\n  \"discountValue\": 20,\n  \"usageLimit\": 1,\n  \"expirationDate\": \"{{end}}\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+              "const payload = pm.response.json().data;",
+              "pm.collectionVariables.set('couponId', payload._id);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Preview preserves quota",
+      "request": {
+        "method": "POST",
+        "url": "{{offersUrl}}/coupons/preview",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"code\": \"{{code}}\",\n  \"subtotal\": 100\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+              "const payload = pm.response.json().data;",
+              "pm.test('One use still available', () => pm.expect(payload.remainingUses).to.equal(1));",
+              "pm.test('Fixed savings', () => pm.expect(payload.total).to.equal(80));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Redeem once",
+      "request": {
+        "method": "POST",
+        "url": "{{offersUrl}}/coupons/redeem",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"code\": \"{{code}}\",\n  \"subtotal\": 100\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+              "const payload = pm.response.json().data;",
+              "pm.test('Quota consumed', () => pm.expect(payload.remainingUses).to.equal(0));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Reject second redemption",
+      "request": {
+        "method": "POST",
+        "url": "{{offersUrl}}/coupons/redeem",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"code\": \"{{code}}\",\n  \"subtotal\": 100\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 409', () => pm.response.to.have.status(409));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Scan active offers",
+      "request": {
+        "method": "POST",
+        "url": "{{alertsUrl}}/alerts/scan",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+              "const payload = pm.response.json().data;",
+              "pm.collectionVariables.set('runId', payload._id);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Inspect successful scan",
+      "request": {
+        "method": "GET",
+        "url": "{{alertsUrl}}/alerts/scan/history?status=success&limit=10"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+              "const payload = pm.response.json().data;",
+              "pm.test('Run recorded', () => pm.expect(payload.map(r => r._id)).to.include(pm.collectionVariables.get('runId')));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Find the coupon alert",
+      "request": {
+        "method": "GET",
+        "url": "{{alertsUrl}}/alerts?type=coupon_usage&search={{code}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+              "const payload = pm.response.json().data;",
+              "pm.test('One critical alert', () => pm.expect(payload.map(a => a.severity)).to.eql(['critical']));",
+              "pm.collectionVariables.set('alertId', payload[0]._id);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Acknowledge",
+      "request": {
+        "method": "PATCH",
+        "url": "{{alertsUrl}}/alerts/{{alertId}}/acknowledge",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+              "const payload = pm.response.json().data;",
+              "pm.test('Acknowledged', () => pm.expect(payload.status).to.equal('acknowledged'));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Raise coupon limit",
+      "request": {
+        "method": "PUT",
+        "url": "{{offersUrl}}/coupons/{{couponId}}",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"usageLimit\": 5\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+              "const payload = pm.response.json().data;",
+              "pm.test('Use count retained', () => pm.expect(payload.usedCount).to.equal(1));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Recheck offers",
+      "request": {
+        "method": "POST",
+        "url": "{{alertsUrl}}/alerts/scan",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Check automatic resolution",
+      "request": {
+        "method": "GET",
+        "url": "{{alertsUrl}}/alerts/{{alertId}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+              "const payload = pm.response.json().data;",
+              "pm.test('Resolved by scan', () => pm.expect(payload.autoResolved).to.equal(true));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Remove demo alert",
+      "request": {
+        "method": "DELETE",
+        "url": "{{alertsUrl}}/alerts/{{alertId}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Remove demo coupon",
+      "request": {
+        "method": "DELETE",
+        "url": "{{offersUrl}}/coupons/{{couponId}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Remove demo promotion",
+      "request": {
+        "method": "DELETE",
+        "url": "{{offersUrl}}/promotions/{{promoId}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}
