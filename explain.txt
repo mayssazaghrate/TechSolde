@@ -1,0 +1,152 @@
+TechSolde in plain English
+==========================
+
+Imagine you run a little shop. You have five pairs of headphones.
+How much should a customer pay? How many pairs are left? What if
+a discount code stops working?
+
+TechSolde helps you answer these questions. The main screen is
+called a dashboard. It shows you what is happening in the shop.
+
+
+1. Let's sell one pair
+----------------------
+
+A promotion is a discount you get automatically.
+A coupon is a special code you enter to save a little more.
+
+One pair costs 200 DT. DT means Tunisian dinars.
+Two sales apply. One saves 20 DT. The other saves 40 DT.
+The shop picks the bigger saving. Then you can use a coupon.
+
+    Price on the tag             200 DT
+    Best promotion               -40 DT
+    Coupon                       -10 DT
+    Free delivery                  0 DT
+    -----------------------------------
+    You pay                      150 DT
+
+The shop puts one pair aside for your order. Four pairs are left.
+In our demo, the payment is pretend. No real money moves.
+
+
+2. What did I build?
+--------------------
+
+A service is a small program with a job. My two services work together.
+
+The Promotion Service helps the shopkeeper make and change discounts.
+It works with M3, the program that picks the best sale for each product
+and checks the coupon rules.
+
+Imagine your coupon has one use left. Asking "What would I pay?" is
+called a preview. You can ask ten times and still have one use left.
+When you place the order, the shop uses it up.
+
+The Alert Service checks for problems every ten minutes. Each check
+is called a scan. You can also start a scan yourself.
+
+The next scan sees that the coupon has no uses left. It warns the
+shopkeeper. That warning is an alert. If you scan again, the same
+warning stays open. You don't get a pile of identical warnings.
+
+Now the customer gets a refund. The headphones go back on the shelf.
+We have five pairs again. The coupon gets its one use back.
+The next scan sees the problem is gone and closes the alert.
+
+
+3. What happens when I click "Lancer un scan"?
+-----------------------------------------------
+
+That button means "Run a scan."
+
+    You click the button.
+          |
+          v
+    The screen sends a message asking for a check.
+          |
+          v
+    The gateway passes the message to the Alert Service.
+          |
+          v
+    The Alert Service asks the Promotion Service for the offers.
+    It checks them and saves what it found.
+          |
+          v
+    The screen shows you the result.
+
+The screen you see is the frontend.
+The programs working behind it are the backend.
+An API is the list of things one program can ask another to do.
+"Start a scan" and "Show me past scans" are two examples.
+
+
+4. What language did we use?
+----------------------------
+
+JavaScript is our main programming language. It tells the computer
+what to do. Think about the scan button again.
+
+    HTML          Puts the button on the page.
+    CSS           Gives it a size, a color and a place on the screen.
+    JavaScript    Makes something happen when you click it.
+
+We also use a few tools.
+
+    React      Helps us build screens out of pieces we can use again.
+    Node.js    Runs JavaScript outside the browser.
+    Express    Sends a request to the code that knows how to answer it.
+    MongoDB    The shop's notebook. It remembers orders and alerts
+               even after you close the website.
+
+JSON is a way to write messages. For example, {"stock": 5} means
+there are five left.
+
+
+5. How did we put the project together?
+---------------------------------------
+
+M1 checks who you are and what you can do. The commerce service
+keeps track of products, orders, payments and reviews. It even checks
+that a product was delivered before the buyer can review it.
+
+We used Git to keep track of everyone's work. We joined the parts
+in a separate workspace called a branch. We made both discount
+programs use the same list of offers so they agree on what's left.
+
+We tested a sale and a refund before putting the finished work on
+the main branch. We also used Postman to ask the programs questions
+directly, without using the website.
+
+You might hear the word CRUD. It means four things you can do
+with a product. Create it, Read it, Update it or Delete it.
+
+
+6. Try it yourself
+------------------
+
+With MongoDB running, open a terminal in the main project folder.
+
+    npm run setup    Get the tools the project needs. Do this once.
+    npm run demo     Start the shop. Leave the terminal open.
+
+Open http://127.0.0.1:5180 in your browser.
+Click "Remplir les identifiants de démonstration", then "Se connecter".
+
+1. Open Coupons and click "Nouveau coupon". Pick a new code, like
+   TEST10. Give it a 10% discount and a quota of 1. Click "Créer".
+2. Click the calculator. Try 100 DT and click "Calculer".
+   You should see 90 DT. You still have one use left.
+3. Click "Utiliser une fois". This uses the coupon without an order.
+4. Open Alertes and click "Lancer un scan". Find your coupon.
+5. Edit the coupon and raise its quota to 5. Save and scan again.
+   The alert should say "Résolue". That means the problem is solved.
+
+
+What can I say to my professor?
+-------------------------------
+
+"My Promotion Service manages discounts and coupon limits.
+My Alert Service checks those offers and warns the shopkeeper
+when something needs attention. When the problem goes away,
+the next check closes the alert."
