@@ -16,6 +16,7 @@ const assets = {
   '/login': page,
   '/dashboard': page,
   '/app.js': file('app.js', 'text/javascript'),
+  '/csv.js': file('csv.js', 'text/javascript'),
   '/icons.js': file('icons.js', 'text/javascript'),
   '/style.css': file('style.css', 'text/css'),
 }

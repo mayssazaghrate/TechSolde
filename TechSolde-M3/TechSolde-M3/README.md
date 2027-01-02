@@ -4,6 +4,7 @@ Service Node.js avec une API REST, une base MongoDB et une interface d'administr
 
 - **Promotion** : remise automatique sur tout le catalogue, une catégorie ou un produit.
 - **Coupon** : code saisi par le client au moment de payer, utilisable une fois par client.
+- Le tableau de bord permet d'exporter les statistiques en fichier CSV.
 
 Les montants sont en dinars tunisiens (DT), avec trois décimales au maximum.
 

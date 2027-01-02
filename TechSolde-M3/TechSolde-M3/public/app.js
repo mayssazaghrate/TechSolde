@@ -1,4 +1,5 @@
 import { icon } from './icons.js'
+import { buildStatsCsv } from './csv.js'
 
 const $ = (selector) => document.querySelector(selector)
 const PAGE_SIZE = 8
@@ -137,6 +138,20 @@ function renderStats() {
         `<div><b class="c${index + 1}">${icon(name)}</b><div>${label}<strong>${value}</strong></div></div>`,
     )
     .join('')
+}
+
+function exportStats() {
+  const file = new Blob([buildStatsCsv(items.promotions, items.coupons)], {
+    type: 'text/csv;charset=utf-8',
+  })
+  const url = URL.createObjectURL(file)
+  const link = document.createElement('a')
+  link.href = url
+  link.download = `techsolde-stats-${new Date().toISOString().slice(0, 10)}.csv`
+  document.body.append(link)
+  link.click()
+  link.remove()
+  setTimeout(() => URL.revokeObjectURL(url), 1000)
 }
 
 function cells(item) {
@@ -309,6 +324,7 @@ $('#status').innerHTML =
 
 $('#menu').onclick = () => $('aside').classList.toggle('open')
 $('#add').onclick = () => openEditor()
+$('#export').onclick = exportStats
 $('#prev').onclick = () => {
   page--
   render()

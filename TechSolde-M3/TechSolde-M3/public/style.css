@@ -218,6 +218,13 @@ section {
 .row {
   justify-content: space-between;
 }
+.actions {
+  justify-content: flex-end;
+  gap: 10px;
+}
+#export {
+  white-space: nowrap;
+}
 h1 {
   font-size: 28px;
   letter-spacing: -0.9px;
@@ -517,6 +524,13 @@ output {
   #add {
     font-size: 12px;
     padding: 10px;
+  }
+  .actions {
+    gap: 6px;
+  }
+  #export {
+    font-size: 11px;
+    padding: 8px;
   }
   #stats {
     gap: 6px;
