@@ -1,10 +1,6 @@
-import React from 'react';
 import ReactDOM from 'react-dom/client';
-import App from './App.jsx';
-import './styles.css';
 
-ReactDOM.createRoot(document.getElementById('root')).render(
-  <React.StrictMode>
-    <App />
-  </React.StrictMode>
-);
+const standalone = import.meta.env.VITE_STUDIO === 'false';
+if (standalone) await import('./styles.css');
+const { default: App } = standalone ? await import('./App.jsx') : await import('./studio/Studio.jsx');
+ReactDOM.createRoot(document.getElementById('root')).render(<App />);
