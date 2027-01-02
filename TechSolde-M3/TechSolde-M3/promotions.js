@@ -13,7 +13,7 @@ function parse(data) {
   const { scope } = data
   check(['all', 'category', 'product'].includes(scope), 'Portée invalide')
   return {
-    name: text(data.name, 'Nom'),
+    name: text(data.name, 'Nom', 120),
     scope,
     targetId:
       scope === 'all'
@@ -32,6 +32,8 @@ function applies(promotion, item) {
 export async function createPromotions(db) {
   const crud = createCrud(db, 'promotions', parse)
   await crud.collection.createIndex({ id: 1 }, { unique: true })
+
+  await crud.collection.createIndex({ code: 1 }, { unique: true })
 
   async function active() {
     const now = new Date()

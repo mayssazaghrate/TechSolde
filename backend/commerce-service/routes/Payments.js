@@ -28,12 +28,13 @@ router.post('/', async (req, res) => {
       return res.status(400).json({ message: 'Order already has a completed payment' });
     }
 
+    if (req.body.status === 'refunded') return res.status(400).json({ message: 'Paiement non encaissé' });
     const payment = await Payment.create({
       order: order._id,
       amount: order.totalAmount,
       method: req.body.method,
       status: req.body.status || 'completed',
-      transactionId: 'TXN-' + Date.now(),
+      transactionId: 'TXN-' + require('node:crypto').randomUUID(),
     });
 
     if (payment.status === 'completed') {
@@ -111,6 +112,7 @@ router.put('/:id', async (req, res) => {
         order.status = 'cancelled';
         await order.save();
         await restoreOrderStock(order.items);
+        await require('../utils/integration').release(req, order);
       }
     }
 

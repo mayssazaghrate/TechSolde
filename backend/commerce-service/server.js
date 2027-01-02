@@ -68,6 +68,8 @@ app.use('/coupons', proxyToService('coupon-service'));
 app.use('/reviews', proxyToService('review-service'));
 app.use('/stats', proxyToService('stats-service'));
 
+if (process.env.IDENTITY_API_URL) app.use(require('./routes/gateway'));
+
 // Routes existantes du projet
 app.use('/api/products', require('./routes/Products'));
 app.use('/api/orders', require('./routes/Orders'));
@@ -85,9 +87,9 @@ mongoose
 const PORT = process.env.PORT || 3000;
 const SERVICE_NAME = process.env.SERVICE_NAME || 'api-gateway';
 
-app.listen(PORT, () => {
+app.listen(PORT, process.env.HOST || '0.0.0.0', () => {
   console.log(`Server running on port ${PORT}`);
-  register(SERVICE_NAME, PORT).catch((err) => {
+  if (process.env.CONSUL_HOST || process.env.CONSUL_URL) register(SERVICE_NAME, PORT).catch((err) => {
     console.error('[Consul] Échec de l’enregistrement initial :', err.message);
   });
 });

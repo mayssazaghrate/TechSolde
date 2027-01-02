@@ -16,4 +16,5 @@ const paymentSchema = new mongoose.Schema({
   transactionId: { type: String, unique: true }
 }, { timestamps: true });
 
+paymentSchema.index({ order: 1 }, { unique: true, partialFilterExpression: { status: 'completed' } });
 module.exports = mongoose.model('Payment', paymentSchema);

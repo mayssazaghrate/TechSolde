@@ -1,3 +1,4 @@
+import { writeOffer } from '../services/catalogue.js';
 import { previewPromotion } from '../services/discount.service.js';
 import { Promotion } from '../models/promotion.model.js';
 import { Coupon } from '../models/coupon.model.js';
@@ -16,12 +17,12 @@ export const getPromotion = asyncHandler(async (request, response) => {
 });
 
 export const createPromotion = asyncHandler(async (request, response) => {
-  const promotion = await Promotion.create(request.validatedBody);
+  const promotion = process.env.M3_API_URL ? await writeOffer(Promotion, request) : await Promotion.create(request.validatedBody);
   response.status(201).json({ success: true, data: promotion });
 });
 
 export const updatePromotion = asyncHandler(async (request, response) => {
-  const promotion = await updateRecord(
+  const promotion = process.env.M3_API_URL ? await writeOffer(Promotion, request) : await updateRecord(
     Promotion,
     request.params.id,
     request.validatedBody,
@@ -49,6 +50,7 @@ export const getPromotionStats = asyncHandler(async (request, response) => {
       Coupon.countDocuments({
         isActive: true,
         expirationDate: { $gte: now },
+        ...(process.env.M3_API_URL && { startsAt: { $lte: now } }),
         $or: [
           { usageLimit: { $exists: false } },
           { usageLimit: null },

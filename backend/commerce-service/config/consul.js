@@ -2,8 +2,9 @@ const os = require('os');
 const Consul = require('consul');
 
 // Configuration de l'agent Consul via variables d'environnement avec valeurs par défaut
-const CONSUL_HOST = process.env.CONSUL_HOST || '127.0.0.1';
-const CONSUL_PORT = process.env.CONSUL_PORT || 8500;
+const registry = process.env.CONSUL_URL ? new URL(process.env.CONSUL_URL) : null;
+const CONSUL_HOST = registry?.hostname || process.env.CONSUL_HOST || '127.0.0.1';
+const CONSUL_PORT = registry?.port || process.env.CONSUL_PORT || 8500;
 const SERVICE_ADDRESS = process.env.SERVICE_ADDRESS || '127.0.0.1';
 
 const consul = new Consul({

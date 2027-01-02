@@ -1,7 +1,10 @@
+const bridge = require('../utils/integration');
+const { Types } = require('mongoose');
 const express = require('express');
 const router = express.Router();
 const Order = require('../models/Order');
 const User = require('../models/User');
+const Payment = require('../models/Payment');
 const Coupon = require('../models/Coupon');
 const {
   ALLOWED_ORDER_TRANSITIONS,
@@ -16,6 +19,8 @@ const {
 // CREATE (atomic stock reservation, coupon discount, shipping fee, total calculation)
 router.post('/', async (req, res) => {
   let reserved = [];
+  const _id = new Types.ObjectId();
+  let redeemed;
   let appliedCouponId = null;
 
   try {
@@ -26,7 +31,11 @@ router.post('/', async (req, res) => {
       return res.status(400).json({ message: 'Order must have at least one item' });
     }
 
-    if (userId) {
+    if (process.env.IDENTITY_API_URL && userId) {
+      const buyer = await bridge.customer(req, userId);
+      customerName = buyer.name;
+      customerEmail = buyer.email;
+    } else if (userId) {
       const userDoc = await User.findById(userId);
       if (!userDoc) {
         return res.status(404).json({ message: 'User not found' });
@@ -37,11 +46,18 @@ router.post('/', async (req, res) => {
 
     const stockResult = await reserveOrderStock(items);
     reserved = stockResult.reserved;
-    const { orderItems, subtotal } = stockResult;
+    const { orderItems } = stockResult;
+    const subtotal = process.env.M3_API_URL ? await bridge.priceItems(req, orderItems) : stockResult.subtotal;
 
     let discountAmount = 0;
     let appliedCode = null;
-    if (couponCode) {
+    if (couponCode && process.env.M3_API_URL) {
+      if (!userId) throw new Error('Un compte client est requis pour ce coupon.');
+      const result = await bridge.coupon(req, 'redeem', { userId, orderId: String(_id), amount: subtotal, code: couponCode });
+      redeemed = { _id, user: userId, couponCode };
+      appliedCode = result.code;
+      discountAmount = result.discount;
+    } else if (couponCode) {
       const couponResult = await validateAndApplyCoupon(couponCode, subtotal, { consume: true });
       appliedCouponId = couponResult.coupon._id;
       appliedCode = couponResult.coupon.code;
@@ -52,7 +68,7 @@ router.post('/', async (req, res) => {
     const totalAmount = Math.max(0, round2(subtotal - discountAmount + shippingFee));
 
     const order = await Order.create({
-      user: userId || null,
+      _id, user: userId || null,
       customerName,
       customerEmail,
       items: orderItems,
@@ -69,6 +85,7 @@ router.post('/', async (req, res) => {
     if (reserved.length > 0) {
       await restoreOrderStock(reserved);
     }
+    if (redeemed) await bridge.release(req, redeemed);
     if (appliedCouponId) {
       await Coupon.findByIdAndUpdate(appliedCouponId, { $inc: { usedCount: -1 } });
     }
@@ -86,7 +103,7 @@ router.get('/', async (req, res) => {
 
     const orders = await Order.find(filter)
       .populate('items.product')
-      .populate('user', '-password')
+      .populate(process.env.IDENTITY_API_URL ? [] : [{ path: 'user', select: '-password' }])
       .populate('coupon');
     res.json(orders);
   } catch (err) {
@@ -99,7 +116,7 @@ router.get('/:id', async (req, res) => {
   try {
     const order = await Order.findById(req.params.id)
       .populate('items.product')
-      .populate('user', '-password')
+      .populate(process.env.IDENTITY_API_URL ? [] : [{ path: 'user', select: '-password' }])
       .populate('coupon');
     if (!order) return res.status(404).json({ message: 'Order not found' });
     res.json(order);
@@ -128,12 +145,17 @@ router.put('/:id', async (req, res) => {
     const previousStatus = order.status;
     if (customerName !== undefined) order.customerName = customerName;
     if (customerEmail !== undefined) order.customerEmail = customerEmail;
+    if (process.env.IDENTITY_API_URL && status === 'cancelled' && order.status === 'paid' &&
+        await Payment.exists({ order: order.id, status: 'completed' })) {
+      return res.status(409).json({ message: 'Remboursez le paiement pour annuler cette commande.' });
+    }
     if (status !== undefined) order.status = status;
 
     await order.save();
 
     if (previousStatus !== 'cancelled' && order.status === 'cancelled') {
       await restoreOrderStock(order.items);
+      await bridge.release(req, order);
     }
 
     res.json(order);
@@ -145,11 +167,15 @@ router.put('/:id', async (req, res) => {
 // DELETE (restores stock if order was still pending)
 router.delete('/:id', async (req, res) => {
   try {
+    if (process.env.IDENTITY_API_URL && await Payment.exists({ order: req.params.id })) {
+      return res.status(409).json({ message: 'Cette commande possède encore des paiements.' });
+    }
     const order = await Order.findByIdAndDelete(req.params.id);
     if (!order) return res.status(404).json({ message: 'Order not found' });
 
     if (order.status === 'pending') {
       await restoreOrderStock(order.items);
+      await bridge.release(req, order);
     }
 
     res.json({ message: 'Order deleted' });

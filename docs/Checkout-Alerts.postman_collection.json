@@ -1,17 +1,17 @@
 {
   "info": {
-    "name": "TechSolde · Checkout and alert lifecycle",
-    "description": "Run in order against demo databases. Scans evaluate all active offers. For protected services set adminToken to an administrator bearer token (without Bearer).",
+    "name": "TechSolde · Intégration des offres et alertes",
+    "description": "Lancer la démo intégrée, puis exécuter les requêtes dans l’ordre. Le scan traite toutes les offres.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
     {
       "key": "offersUrl",
-      "value": "http://localhost:5003/api"
+      "value": "http://127.0.0.1:3100/api"
     },
     {
       "key": "alertsUrl",
-      "value": "http://localhost:5004/api"
+      "value": "http://127.0.0.1:3100/api"
     },
     {
       "key": "adminToken",
@@ -29,6 +29,38 @@
     ]
   },
   "item": [
+    {
+      "name": "Connexion à M1 par la passerelle",
+      "request": {
+        "auth": {
+          "type": "noauth"
+        },
+        "method": "POST",
+        "url": "{{offersUrl}}/auth/login",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"email\":\"admin@techsolde.test\",\"password\":\"TechSolde2026!\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Authentification', () => pm.response.to.have.status(200));",
+              "pm.collectionVariables.set('adminToken', pm.response.json().token);"
+            ]
+          }
+        }
+      ]
+    },
     {
       "name": "Create a scheduled promotion",
       "request": {
@@ -446,7 +478,8 @@
           "script": {
             "type": "text/javascript",
             "exec": [
-              "pm.test('HTTP 200', () => pm.response.to.have.status(200));"
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+              "pm.collectionVariables.unset('adminToken');"
             ]
           }
         }

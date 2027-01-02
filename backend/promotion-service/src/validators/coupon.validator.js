@@ -3,6 +3,8 @@ import { z } from 'zod';
 const dateValue = z.coerce.date();
 
 const couponFields = z.object({
+    startDate: dateValue.optional(),
+    minAmount: z.number().min(0).optional(),
     code: z.string().trim().min(1, 'Code is required.').max(40).transform((value) => value.toUpperCase()),
     description: z.string().trim().max(1000).optional().default(''),
     discountType: z.enum(['percentage', 'fixed']),

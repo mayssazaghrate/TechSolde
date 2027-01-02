@@ -31,7 +31,7 @@ function startAutomaticScans() {
 try {
   // One MongoDB connection is opened at startup and shared by every request.
   await connectDatabase();
-  const server = app.listen(port, () => {
+  const server = app.listen(port, process.env.HOST || '0.0.0.0', () => {
     console.info(`Alert Service listening at http://localhost:${port}`);
   });
   const scanTimer = startAutomaticScans();

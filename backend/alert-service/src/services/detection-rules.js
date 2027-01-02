@@ -32,7 +32,7 @@ export const RULES = [
     type: 'promotion_expiring',
     label: 'Promotion expiring soon',
     entity: 'promotion',
-    describe: (settings) => `Active promotions that end within the next ${settings.expiringWithinHours} hours.`,
+    describe: (settings) => `Offre active arrivant à échéance sous ${settings.expiringWithinHours} h.`,
     check(promotion, settings, now) {
       if (!promotion.isActive) return null;
       const endDate = new Date(promotion.endDate);
@@ -53,7 +53,7 @@ export const RULES = [
     type: 'promotion_expired_active',
     label: 'Expired promotion still enabled',
     entity: 'promotion',
-    describe: () => 'Promotions whose end date has passed but are still marked as active.',
+    describe: () => 'Date de fin dépassée et promotion toujours activée.',
     check(promotion, settings, now) {
       if (!promotion.isActive) return null;
       const endDate = new Date(promotion.endDate);
@@ -73,7 +73,7 @@ export const RULES = [
     type: 'high_discount',
     label: 'Unusually high discount',
     entity: 'promotion',
-    describe: (settings) => `Active percentage promotions above ${settings.highDiscountThreshold}% (fixed amounts are never treated as percentages).`,
+    describe: (settings) => `Remise supérieure à ${settings.highDiscountThreshold} %, hors montants fixes.`,
     check(promotion, settings, now) {
       if (!promotion.isActive || new Date(promotion.endDate) < now) return null;
       // A fixed discount of €80 is money, not 80%, so only percentage discounts are compared.
@@ -93,7 +93,7 @@ export const RULES = [
     type: 'coupon_usage',
     label: 'Coupon near usage limit',
     entity: 'coupon',
-    describe: (settings) => `Active coupons that reached ${settings.couponUsageThreshold}% of their usage limit.`,
+    describe: (settings) => `Coupon ayant atteint ${settings.couponUsageThreshold} % de son quota.`,
     check(coupon, settings, now) {
       if (!coupon.isActive || new Date(coupon.expirationDate) < now) return null;
       // Coupons without a limit (null) can never "run out".
@@ -122,7 +122,7 @@ export const RULES = [
     type: 'coupon_expiring',
     label: 'Coupon expiring soon',
     entity: 'coupon',
-    describe: (settings) => `Active coupons that expire within the next ${settings.expiringWithinHours} hours.`,
+    describe: (settings) => `Coupon actif expirant sous ${settings.expiringWithinHours} h.`,
     check(coupon, settings, now) {
       if (!coupon.isActive) return null;
       const expirationDate = new Date(coupon.expirationDate);
@@ -162,7 +162,8 @@ export function detectConditions({ promotions, coupons }, settings, now = new Da
         ruleKey: `${rule.type}:${record._id}`,
         relatedEntityType: rule.entity,
         relatedEntityId: String(record._id),
-        relatedEntityLabel: rule.entity === 'promotion' ? `${record.title} (${record.code})` : record.code
+        title: finding.title.slice(0, 150),
+        relatedEntityLabel: (rule.entity === 'promotion' ? `${record.title} (${record.code})` : record.code).slice(0, 120)
       });
     }
   }

@@ -116,9 +116,9 @@ export async function createCoupons(db) {
       }
       // Les index uniques bloquent deux utilisations simultanées
       await redemptions.insertOne(redemption)
-      const limit = coupon.maxUses ? { usedCount: { $lt: coupon.maxUses } } : {}
+      const limit = coupon.maxUses != null ? { usedCount: { $lt: coupon.maxUses } } : {}
       const { modifiedCount } = await coupons.updateOne(
-        { id: coupon.id, active: 1, ...limit },
+        { id: coupon.id, active: 1, updatedAt: coupon.updatedAt, endsAt: { $gt: new Date() }, ...limit },
         { $inc: { usedCount: 1 } },
       )
       if (!modifiedCount) {

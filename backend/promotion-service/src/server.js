@@ -7,7 +7,7 @@ const port = Number(process.env.PORT ?? 5003);
 
 try {
   await connectDatabase();
-  const server = app.listen(port, () => {
+  const server = app.listen(port, process.env.HOST || '0.0.0.0', () => {
     console.info(`Promotion Service listening at http://localhost:${port}`);
   });
 

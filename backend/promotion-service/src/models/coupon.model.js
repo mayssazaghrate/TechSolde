@@ -2,6 +2,7 @@ import mongoose from 'mongoose';
 
 const couponSchema = new mongoose.Schema(
   {
+    minAmount: Number, startsAt: Date,
     code: { type: String, required: true, unique: true, uppercase: true, trim: true },
     description: { type: String, trim: true, default: '' },
     discountType: { type: String, required: true, enum: ['percentage', 'fixed'] },

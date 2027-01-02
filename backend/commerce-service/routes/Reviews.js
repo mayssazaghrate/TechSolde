@@ -1,3 +1,4 @@
+const { customer } = require('../utils/integration');
 const express = require('express');
 const mongoose = require('mongoose');
 const router = express.Router();
@@ -40,7 +41,7 @@ router.post('/', async (req, res) => {
 
     const [product, user] = await Promise.all([
       Product.findById(productId),
-      User.findById(userId),
+      process.env.IDENTITY_API_URL ? customer(req, userId) : User.findById(userId),
     ]);
 
     if (!product) return res.status(404).json({ message: 'Product not found' });
@@ -49,7 +50,7 @@ router.post('/', async (req, res) => {
     const deliveredOrder = await Order.findOne({
       status: 'delivered',
       'items.product': product._id,
-      $or: [{ user: user._id }, { customerEmail: user.email }],
+      ...(process.env.IDENTITY_API_URL ? { user: user.id } : { $or: [{ user: user._id }, { customerEmail: user.email }] }),
     });
 
     if (!deliveredOrder) {
@@ -58,14 +59,15 @@ router.post('/', async (req, res) => {
       });
     }
 
-    const existingReview = await Review.findOne({ product: product._id, user: user._id });
+    const existingReview = await Review.findOne({ product: product._id, user: user._id ?? user.id });
     if (existingReview) {
       return res.status(400).json({ message: 'User has already reviewed this product' });
     }
 
     const review = await Review.create({
       product: product._id,
-      user: user._id,
+      user: user._id ?? user.id,
+      customerName: user.name,
       rating,
       comment,
     });
@@ -87,7 +89,7 @@ router.get('/', async (req, res) => {
 
     const reviews = await Review.find(filter)
       .populate('product', 'name price averageRating numReviews')
-      .populate('user', 'name email')
+      .populate(process.env.IDENTITY_API_URL ? [] : [{ path: 'user', select: 'name email' }])
       .sort({ createdAt: -1 });
     res.json(reviews);
   } catch (err) {
@@ -100,7 +102,7 @@ router.get('/:id', async (req, res) => {
   try {
     const review = await Review.findById(req.params.id)
       .populate('product', 'name price averageRating numReviews')
-      .populate('user', 'name email');
+      .populate(process.env.IDENTITY_API_URL ? [] : [{ path: 'user', select: 'name email' }]);
     if (!review) return res.status(404).json({ message: 'Review not found' });
     res.json(review);
   } catch (err) {

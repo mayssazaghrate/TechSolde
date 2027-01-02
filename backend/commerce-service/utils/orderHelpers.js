@@ -20,7 +20,8 @@ const ALLOWED_PAYMENT_TRANSITIONS = {
 };
 
 function round2(value) {
-  return Math.round((value + Number.EPSILON) * 100) / 100;
+  const scale = process.env.M3_API_URL ? 1000 : 100;
+  return Math.round((value + Number.EPSILON) * scale) / scale;
 }
 
 function calculateShippingFee(subtotal) {
@@ -65,7 +66,7 @@ async function reserveOrderStock(items) {
       const updatedProduct = await Product.findOneAndUpdate(
         { _id: item.product, stock: { $gte: qty } },
         { $inc: { stock: -qty } },
-        { new: true }
+        { returnDocument: 'after' }
       );
 
       if (!updatedProduct) {
@@ -87,6 +88,7 @@ async function reserveOrderStock(items) {
         product: updatedProduct._id,
         quantity: qty,
         price: updatedProduct.price,
+        category: updatedProduct.category,
       });
       subtotal += updatedProduct.price * qty;
     }
@@ -144,7 +146,7 @@ async function validateAndApplyCoupon(couponCode, subtotal, { consume = false } 
         $or: [{ maxUses: null }, { $expr: { $lt: ['$usedCount', '$maxUses'] } }],
       },
       { $inc: { usedCount: 1 } },
-      { new: true }
+      { returnDocument: 'after' }
     );
     if (!finalCoupon) {
       const err = new Error(`Coupon '${normalizedCode}' is no longer available`);

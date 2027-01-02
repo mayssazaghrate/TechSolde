@@ -3,6 +3,8 @@ import { z } from 'zod';
 const dateValue = z.coerce.date();
 
 const promotionFields = z.object({
+    scope: z.enum(['all', 'category', 'product']).optional(),
+    targetId: z.string().max(80).nullable().optional(),
     title: z.string().trim().min(1, 'Title is required.').max(120),
     description: z.string().trim().max(1000).optional().default(''),
     code: z.string().trim().min(1, 'Code is required.').max(40).transform((value) => value.toUpperCase()),

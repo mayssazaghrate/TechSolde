@@ -5,8 +5,8 @@ const Product = require('../models/Product');
 // CREATE
 router.post('/', async (req, res) => {
   try {
-    const { name, price, description, stock } = req.body;
-    const product = await Product.create({ name, price, description, stock });
+    const { name, price, description, stock, category } = req.body;
+    const product = await Product.create({ name, price, description, stock, category });
     res.status(201).json(product);
   } catch (err) {
     res.status(400).json({ message: err.message });
@@ -37,11 +37,11 @@ router.get('/:id', async (req, res) => {
 // UPDATE
 router.put('/:id', async (req, res) => {
   try {
-    const { name, price, description, stock } = req.body;
+    const { name, price, description, stock, category } = req.body;
     const product = await Product.findByIdAndUpdate(
       req.params.id,
-      { name, price, description, stock },
-      { new: true, runValidators: true }
+      { name, price, description, stock, category },
+      { returnDocument: 'after', runValidators: true }
     );
     if (!product) return res.status(404).json({ message: 'Product not found' });
     res.json(product);

@@ -57,8 +57,8 @@ function createRoutes(auth, promotions, coupons) {
     ['GET', '/api/auth/me', 'user', ({ user }) => user],
     ['GET', '/api/promotions/active', 'public', () => promotions.active()],
     ['POST', '/api/promotions/price', 'public', ({ data }) => promotions.price(data)],
-    ['POST', '/api/coupons/validate', 'user', ({ data, user }) => coupons.validate(data, user)],
-    ['POST', '/api/coupons/redeem', 'user', ({ data, user }) => coupons.redeem(data, user)],
+    ['POST', '/api/coupons/validate', 'user', ({ data, user }) => coupons.validate(data, user.roleId === 1 && Number.isSafeInteger(data.userId) ? { id: data.userId } : user)],
+    ['POST', '/api/coupons/redeem', 'user', ({ data, user }) => coupons.redeem(data, user.roleId === 1 && Number.isSafeInteger(data.userId) ? { id: data.userId } : user)],
     ['POST', '/api/coupons/release', 'admin', ({ data }) => coupons.release(data)],
     ...crudRoutes('/api/promotions', promotions),
     ...crudRoutes('/api/coupons', coupons),
@@ -68,7 +68,7 @@ function createRoutes(auth, promotions, coupons) {
 export async function buildServer({
   uri = process.env.MONGODB_URI || 'mongodb://127.0.0.1:27017',
   usersUrl = process.env.USERS_URL || 'http://127.0.0.1:3001',
-  database = 'techsolde_promotions',
+  database = process.env.OFFERS_DB || 'techsolde_promotions',
 } = {}) {
   const client = new MongoClient(uri, { serverSelectionTimeoutMS: 5000 })
   const auth = createAuth(usersUrl)
@@ -108,6 +108,7 @@ export async function buildServer({
   }
 
   const server = createServer(async (req, res) => {
+    if (req.url === '/health') return res.end('OK')
     const path = req.url.split('?')[0]
     res.setHeader('Cache-Control', 'no-store')
     res.setHeader(

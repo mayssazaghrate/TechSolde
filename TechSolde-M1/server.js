@@ -384,6 +384,7 @@ if (import.meta.main) {
     throw Error('Définissez ADMIN_PASSWORD ou lancez npm run demo')
   const server = await buildServer({
     demo,
+    database: process.env.USERS_DB,
     password,
     secret: process.env.JWT_SECRET,
   })
