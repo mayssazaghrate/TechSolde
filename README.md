@@ -1,4 +1,10 @@
-# TechSolde — Your Demo Guide
+# TechSolde
+
+**[Guide du projet intégré et de la soutenance](GUIDE_PROJET.md)** · Sur la branche `main`, lancez MongoDB, puis `npm run setup` et `npm run demo` à la racine. Ouvrez http://127.0.0.1:5180.
+
+## Référence historique des services autonomes
+
+Les instructions ci-dessous concernent uniquement les anciens services isolés et leurs ports. Pour le tableau de bord autonome, définissez `VITE_STUDIO=false`. Pour la démo complète et ses collections Postman, utilisez le guide ci-dessus.
 
 This is your quick guide for running the project and showing it to your professor. You do not need to be an expert developer to follow it.
 
