@@ -20,6 +20,10 @@ app.use(cors({ origin: allowedOrigins }));
 app.use(express.json({ limit: '20kb' }));
 app.use(morgan(process.env.NODE_ENV === 'production' ? 'combined' : 'dev'));
 
+app.get('/health', (request, response) => {
+  const up = mongoose.connection.readyState === 1;
+  response.status(up ? 200 : 503).json({ status: up ? 'UP' : 'DOWN' });
+});
 app.get('/api/health', (request, response) => {
   const connected = mongoose.connection.readyState === 1;
   response.status(connected ? 200 : 503).json({

@@ -4,33 +4,39 @@
 
 ## 1. Lancer la démonstration
 
-Prévoyez Node.js 24.2 ou plus récent, npm et MongoDB sur `127.0.0.1:27017`. Si MongoDB manque, lancez `npm run setup` puis `npm --prefix TechSolde-M1 run mongo` dans un autre terminal et laissez-le ouvert. Le premier téléchargement peut être volumineux.
+### Avec Docker Compose · atelier Consul
 
-Depuis le dépôt officiel, sélectionnez la branche **main**. Pour une nouvelle copie, utilisez les commandes suivantes.
+Utilisez Docker Desktop en mode conteneurs Linux ou Docker Engine avec BuildKit et Compose v2.17 ou plus récent. Les images incluent Node.js 24 et MongoDB. Pour une nouvelle copie, lancez `git clone --branch main https://github.com/mayssazaghrate/TechSolde.git` puis `cd TechSolde`. Restez à la racine du dépôt.
+
+**Une seule commande démarre le projet complet.**
 
 ```powershell
-git clone --branch main https://github.com/mayssazaghrate/TechSolde.git
-cd TechSolde
-npm run setup
-npm run demo
+docker compose up -d --build
 ```
 
-Ouvrez [la console](http://127.0.0.1:5180). Cliquez sur **Remplir les identifiants de démonstration**, puis **Se connecter**. Le compte local est `admin@techsolde.test` avec le mot de passe `TechSolde2026!`.
+Ouvrez [la console](http://127.0.0.1:5180) et choisissez **Remplir les identifiants de démonstration** puis **Se connecter**. Le compte est `admin@techsolde.test` et le mot de passe est `TechSolde2026!`. Au premier lancement, `seed` crée les exemples via la passerelle. Sa sortie avec le code **0** est normale. Le tableau de bord démarre ensuite.
 
-Le premier lancement crée des exemples dans quatre bases `techsolde_studio_*`. Les lancements suivants conservent les données. Utilisez **Ctrl+C** pour arrêter la console et les API. Si un port est occupé, vérifiez le tableau ci-dessous. La démo complète se lance depuis la racine, sans Docker.
+**Si des ports sont occupés sous Windows**, exécutez `$env:TECHSOLDE_PORT_PREFIX='1'` dans PowerShell avant la commande de démarrage. Ajoutez alors un 1 devant chaque port hôte du guide, y compris dans Postman. La console passe à **15180**, Consul à **18500** et la passerelle à **15000**. Les ports internes demeurent identiques.
+
+### Sans Docker · développement local
+
+Avec Node.js 24.2 ou plus récent, npm et MongoDB sur `127.0.0.1:27017`, lancez `npm run setup` puis `npm run demo` à la racine. Si MongoDB manque, ouvrez un autre terminal après le setup et laissez `npm --prefix TechSolde-M1 run mongo` actif. La console et le compte sont les mêmes. La passerelle locale partage le port **3100** avec Commerce. Arrêtez la démo avec **Ctrl+C**.
 
 ## 2. Architecture et partage du travail
 
-Le navigateur appelle `/api` sur la console React. Vite transmet les requêtes à la passerelle Express. Les services vérifient le jeton auprès de M1. Les données persistent dans MongoDB.
+Le navigateur appelle `/api` sur la console React. Nginx sous Docker ou Vite en développement transmet les requêtes à la passerelle Express. Les services vérifient le jeton auprès de M1. Les données persistent dans MongoDB.
 
-| Composant | Port | Responsabilité |
+| Composant | Port Docker | Responsabilité |
 | --- | --- | --- |
 | Console React | 5180 | Navigation, recherche globale avec Ctrl+K, tableaux, graphiques, filtres, thèmes clair et sombre, export CSV |
 | M1 · Utilisateurs et rôles | 3001 | Inscription, connexion, JWT, comptes, activation et droits. Une désactivation ou un changement de rôle invalide les sessions |
-| Commerce et passerelle | 3100 | Catalogue, stock, panier de commande, paiements, avis et statistiques |
+| Passerelle Express | 5000 | Découverte des instances saines et routage des requêtes |
+| Commerce | 3002 | Catalogue, stock, panier de commande, paiements, avis et statistiques |
 | M3 · Règles commerciales | 3003 | Ciblage par produit, catégorie ou catalogue, calcul du meilleur prix, minimum d’achat et utilisation unique par client |
 | Promotion Service | 5103 | Gestion des promotions et coupons, recherche paginée, simulation et consommation atomique du quota |
 | Alert Service | 5104 | Lecture des offres par HTTP, détection, priorités, suivi et historique des scans |
+
+Dans Compose, les services écoutent sur `0.0.0.0` et déclarent leur nom Docker dans `SERVICE_ADDRESS`. Consul vérifie `/health` toutes les cinq secondes sur le réseau privé. La passerelle demande à Consul les instances `passing` et en choisit une par requête. Sans instance saine, la route renvoie **503**. Alert découvre aussi Promotion via Consul. MongoDB conserve les quatre bases logiques `techsolde_studio_*` dans le volume `offers-data`, sans publier le port 27017.
 
 **Ce qui a changé pendant l’intégration.** Les branches `utilisateur`, `promotions1`, `paymement` et la branche source `alerts` ont été réunies. M3 et Promotion Service utilisent le même catalogue. Un adaptateur conserve les identifiants numériques de M3 et les ObjectId utilisés par le service d’alertes. Les commandes utilisent les comptes M1. Le serveur réserve le stock, recalcule les prix et rend le coupon lors de l’annulation ou du remboursement. Les montants intégrés sont en dinars tunisiens.
 
@@ -71,10 +77,49 @@ Dans Postman Desktop, importez chaque collection puis lancez **Run collection** 
 | [Règles M3](TechSolde-M3/TechSolde-M3/TechSolde-M3.postman_collection.json) | Prix, validité, commande et restitution du coupon | 23 / 28 |
 | [Offres et alertes](docs/Checkout-Alerts.postman_collection.json) | Simulation, quota, conflit 409, scan et résolution | 17 / 26 |
 
-Pour un essai manuel, envoyez les identifiants dans un objet JSON avec les champs `email` et `password` à `POST http://127.0.0.1:3100/api/auth/login`. Copiez `token` dans **Authorization → Bearer Token**. Essayez `GET /api/stats`, `POST /api/alerts/scan` avec `{}`, puis `GET /api/alerts/scan/history` sur cette même passerelle.
+Sous Docker, dans les variables de la collection **Identité M1**, définissez `baseUrl` sur `http://127.0.0.1:5000`. Pour **Offres et alertes**, définissez `offersUrl` et `alertsUrl` sur `http://127.0.0.1:5000/api`. **Règles M3** utilise directement `http://127.0.0.1:3003`. Hors Docker, gardez les valeurs initiales.
 
-## 5. Résultats et limites
+### Parcours manuel par la passerelle
 
-Vérifications réussies sur MongoDB isolé avec **73 tests de modules**, **1 parcours complet** et **82 assertions Postman**. Dans un deuxième terminal, `npm test` rejoue le parcours avec la démo active. La compilation `npm run build` a réussi. Les deux thèmes, la navigation, le CSV, les remises, les alertes et le remboursement ont été contrôlés dans Chromium, avec vérification des écrans mobiles.
+1. Envoyez `POST http://127.0.0.1:5000/api/auth/login` avec **Body → raw → JSON** et `{"email":"admin@techsolde.test","password":"TechSolde2026!"}`.
+2. Copiez la valeur de `token` dans **Authorization → Bearer Token** pour les appels suivants. Dans chaque URL, conservez la même origine `http://127.0.0.1:5000`.
+3. Testez `GET /api/users` et `GET /api/products`. Les deux listes doivent répondre **200**. Montrez ensuite `GET /api/m3/promotions`, `GET /api/promotions` et `GET /api/alerts` pour couvrir les trois autres services.
+4. Lancez `POST /api/alerts/scan` avec `{}`, puis consultez `GET /api/alerts/scan/history`. Pour la démo sans Docker, remplacez le port 5000 par 3100.
 
-Les paiements simulent des états de transaction sans débit bancaire. La démonstration utilise des comptes fictifs et des adresses locales. Les configurations Docker et la découverte Consul sont conservées pour les services concernés. Les contrats Consul ont été testés par simulation, sans déploiement Docker réel. Les compensations entre services supposent des API disponibles pendant l’opération.
+## 5. Atelier Docker et Consul
+
+### Contrôles dans PowerShell
+
+Les quatre premières commandes vérifient les prérequis et le fichier Compose. Après le démarrage de la section 1, exécutez la suite.
+
+```powershell
+docker --version
+docker compose version
+docker info
+docker compose config --quiet
+
+docker compose ps
+docker compose ps -a seed
+curl.exe http://127.0.0.1:3001/health
+curl.exe http://127.0.0.1:3002/health
+curl.exe http://127.0.0.1:5000/health
+curl.exe http://127.0.0.1:8500/v1/catalog/services
+curl.exe "http://127.0.0.1:8500/v1/health/service/user-service?passing=true"
+curl.exe "http://127.0.0.1:8500/v1/health/service/product-service?passing=true"
+```
+
+### Captures à remettre
+
+1. **Terminal** — montrez `docker compose ps` avec les noms, ports et états `healthy` des neuf conteneurs actifs. Si nécessaire, attendez le premier contrôle du tableau de bord.
+2. **[Consul → Services](http://127.0.0.1:8500/ui/)** — cadrez ensemble `user-service` et `product-service` en vert, état `passing`. Vérifiez aussi `pricing-service`, `promotion-service`, `alert-service` et `gateway`. Ouvrez une instance pour montrer son contrôle HTTP, par exemple `http://product-service:3002/health`.
+3. **Postman** — gardez les résultats des deux GET `/health` sur 3001 et 3002 avec **200** et `{"status":"UP"}`, puis des GET `/api/users` et `/api/products` via le port 5000. Montrez la méthode, l’URL, le statut et le corps. Masquez le jeton.
+
+En cas de problème, consultez `docker compose logs -f consul user-service product-service gateway seed`. **Ctrl+C** ferme le suivi des journaux. Pour arrêter l’ensemble en conservant le volume, lancez `docker compose down`. Pour le relancer sans reconstruire les images, utilisez `docker compose up -d`. Évitez `down -v` qui supprime les données.
+
+## 6. Résultats et limites
+
+La configuration a été validée avec Compose v2.39.4. Sur ce poste, les processus Node.js ont été lancés hors conteneurs avec MongoDB isolé et Consul 1.21.5. Les cinq API et la passerelle ont atteint `passing`. La mise en maintenance de Commerce dans Consul a fait passer `GET /api/products` de **200** à **503**, puis à **200** après réactivation. Les utilisateurs restaient accessibles.
+
+**73 tests de modules**, **1 parcours complet**, **82 assertions Postman** et la compilation de la console ont réussi. Pour rejouer le parcours avec Node.js et Docker actifs, définissez `$env:GATEWAY_URL='http://127.0.0.1:5000'` puis lancez `npm test`.
+
+**À confirmer sur un poste équipé de Docker** — le moteur était absent pendant la vérification. La construction des images, le démarrage sur le réseau Docker, le passage par Nginx et les captures de la section 5 restent à réaliser. Consul fonctionne en mode développement. Les paiements sont simulés et les comptes sont fictifs. Les compensations entre services supposent des API disponibles pendant l’opération.

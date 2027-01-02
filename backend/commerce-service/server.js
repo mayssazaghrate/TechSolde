@@ -1,7 +1,9 @@
 require('dotenv').config();
 const express = require('express');
 const mongoose = require('mongoose');
-const { register, discover } = require('./config/consul');
+const { createServer } = require('node:http');
+const { listenRegistered } = require('../shared/consul.mjs');
+const { discover } = require('./config/consul');
 
 const app = express();
 app.use(express.json());
@@ -59,37 +61,39 @@ function proxyToService(serviceName) {
   };
 }
 
-// Routes API Gateway dynamiques via découverte Consul
-app.use('/users', proxyToService('user-service'));
-app.use('/products', proxyToService('product-service'));
-app.use('/orders', proxyToService('order-service'));
-app.use('/payments', proxyToService('payment-service'));
-app.use('/coupons', proxyToService('coupon-service'));
-app.use('/reviews', proxyToService('review-service'));
-app.use('/stats', proxyToService('stats-service'));
+const productOnly = process.env.SERVICE_NAME === 'product-service';
+if (productOnly) {
+  app.use('/api', require('../shared/admin.mjs').requireAdmin);
+} else {
+  // Routes API Gateway dynamiques via découverte Consul
+  app.use('/users', proxyToService('user-service'));
+  app.use('/products', proxyToService('product-service'));
+  app.use('/orders', proxyToService('order-service'));
+  app.use('/payments', proxyToService('payment-service'));
+  app.use('/coupons', proxyToService('coupon-service'));
+  app.use('/reviews', proxyToService('review-service'));
+  app.use('/stats', proxyToService('stats-service'));
 
-if (process.env.IDENTITY_API_URL) app.use(require('./routes/gateway'));
+  if (process.env.IDENTITY_API_URL) app.use(require('./routes/gateway')());
+}
 
 // Routes existantes du projet
 app.use('/api/products', require('./routes/Products'));
 app.use('/api/orders', require('./routes/Orders'));
 app.use('/api/payments', require('./routes/Payments'));
-app.use('/api/users', require('./routes/userRoutes'));
-app.use('/api/coupons', require('./routes/Coupons'));
+if (!productOnly) app.use('/api/users', require('./routes/userRoutes'));
+if (!productOnly) app.use('/api/coupons', require('./routes/Coupons'));
 app.use('/api/reviews', require('./routes/Reviews'));
 app.use('/api/stats', require('./routes/Stats'));
 
-mongoose
-  .connect(process.env.MONGO_URI)
-  .then(() => console.log('MongoDB connected'))
-  .catch((err) => console.error(err));
-
-const PORT = process.env.PORT || 3000;
+const PORT = Number(process.env.PORT || 3000);
 const SERVICE_NAME = process.env.SERVICE_NAME || 'api-gateway';
 
-app.listen(PORT, process.env.HOST || '0.0.0.0', () => {
-  console.log(`Server running on port ${PORT}`);
-  if (process.env.CONSUL_HOST || process.env.CONSUL_URL) register(SERVICE_NAME, PORT).catch((err) => {
-    console.error('[Consul] Échec de l’enregistrement initial :', err.message);
-  });
+mongoose.connect(process.env.MONGO_URI).then(() => {
+  const server = createServer(app);
+  server.on('close', () => mongoose.disconnect());
+  listenRegistered(server, SERVICE_NAME, PORT, process.env.HOST || '0.0.0.0');
+}).catch((error) => {
+  console.error(error);
+  process.exitCode = 1;
 });

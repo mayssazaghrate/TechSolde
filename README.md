@@ -1,6 +1,10 @@
 # TechSolde
 
-**[Guide du projet intégré et de la soutenance](GUIDE_PROJET.md)** · Sur la branche `main`, lancez MongoDB, puis `npm run setup` et `npm run demo` à la racine. Ouvrez http://127.0.0.1:5180.
+**[Guide de lancement, tests Postman et captures pour la soutenance](GUIDE_PROJET.md)**
+
+Depuis la racine de `main`, avec Docker en mode Linux, BuildKit et Compose v2.17 ou plus récent, lancez `docker compose up -d --build`. Vérifiez `docker compose ps` puis ouvrez [TechSolde](http://127.0.0.1:5180), [Consul](http://127.0.0.1:8500/ui/) et [la passerelle](http://127.0.0.1:5000/health). Arrêtez l’ensemble avec `docker compose down` pour conserver les données.
+
+Pour le développement local avec MongoDB, utilisez `npm run setup` puis `npm run demo`.
 
 ## Référence historique des services autonomes
 
@@ -15,8 +19,6 @@ The dashboard manages promotions, coupons and alerts. The Alert Service scans ac
 ## Run locally
 
 With MongoDB running, open a terminal in each of `backend/promotion-service`, `backend/alert-service` and `frontend/admin-dashboard`. Run `npm ci` once, copy `.env.example` to `.env` if missing and run `npm run dev` in each. Open http://localhost:5173.
-
-Alternatively, `docker compose up --build` at the root runs MongoDB, Consul and both APIs. Start the dashboard separately. Check the services at http://localhost:8500/ui and the APIs at http://localhost:5003/api/health and http://localhost:5004/api/health. With Consul configured, scans use a passing Promotion Service instance.
 
 ## Demo a coupon alert
 

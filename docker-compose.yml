@@ -1,0 +1,170 @@
+# One private bridge. Only HTTP endpoints are published, on the local machine.
+x-registry: &registry
+  HOST: 0.0.0.0
+  CONSUL_HOST: consul
+  CONSUL_PORT: "8500"
+
+x-infrastructure: &infrastructure
+  mongo: { condition: service_healthy }
+  consul: { condition: service_healthy }
+
+x-health: &health
+  test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:'+process.env.PORT+'/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+  interval: 5s
+  timeout: 4s
+  retries: 20
+  start_period: 5s
+
+services:
+  mongo:
+    image: mongo:8
+    volumes:
+      - offers-data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "quit(db.adminCommand('ping').ok ? 0 : 1)"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  consul:
+    image: hashicorp/consul:1.21
+    command: agent -dev -client=0.0.0.0
+    ports: ["127.0.0.1:${TECHSOLDE_PORT_PREFIX:-}8500:8500"]
+    healthcheck:
+      test: ["CMD", "consul", "members"]
+      interval: 5s
+      timeout: 5s
+      retries: 15
+
+  user-service:
+    build: &users
+      context: ./TechSolde-M1
+      additional_contexts:
+        shared: ./backend/shared
+        scripts: ./scripts
+    ports: ["127.0.0.1:${TECHSOLDE_PORT_PREFIX:-}3001:3001"]
+    environment:
+      <<: *registry
+      SERVICE_ADDRESS: user-service
+      PORT: 3001
+      MONGO_URI: mongodb://mongo:27017
+      USERS_DB: techsolde_studio_users
+    healthcheck: *health
+    depends_on: *infrastructure
+
+  pricing-service:
+    build:
+      context: ./TechSolde-M3/TechSolde-M3
+      additional_contexts:
+        shared: ./backend/shared
+    ports: ["127.0.0.1:${TECHSOLDE_PORT_PREFIX:-}3003:3003"]
+    environment:
+      <<: *registry
+      SERVICE_ADDRESS: pricing-service
+      PORT: 3003
+      MONGO_URI: mongodb://mongo:27017
+      OFFERS_DB: techsolde_studio_offers
+      USERS_URL: http://user-service:3001
+    healthcheck: *health
+    depends_on:
+      <<: *infrastructure
+      user-service: { condition: service_healthy }
+
+  product-service:
+    build:
+      context: ./backend/commerce-service
+      additional_contexts:
+        shared: ./backend/shared
+    ports: ["127.0.0.1:${TECHSOLDE_PORT_PREFIX:-}3002:3002"]
+    environment:
+      <<: *registry
+      SERVICE_NAME: product-service
+      SERVICE_ADDRESS: product-service
+      PORT: 3002
+      MONGO_URI: mongodb://mongo:27017/techsolde_studio_shop
+      IDENTITY_API_URL: http://user-service:3001/api
+      M3_API_URL: http://pricing-service:3003/api
+    healthcheck: *health
+    depends_on: &catalogue
+      <<: *infrastructure
+      user-service: { condition: service_healthy }
+      pricing-service: { condition: service_healthy }
+
+  promotion-service:
+    build:
+      context: ./backend
+      args: { SERVICE: promotion-service, PORT: 5103 }
+    ports: ["127.0.0.1:${TECHSOLDE_PORT_PREFIX:-}5103:5103"]
+    environment:
+      <<: *registry
+      SERVICE_ADDRESS: promotion-service
+      PORT: 5103
+      MONGO_URI: mongodb://mongo:27017/techsolde_studio_offers
+      IDENTITY_API_URL: http://user-service:3001/api
+      M3_API_URL: http://pricing-service:3003/api
+    healthcheck: *health
+    depends_on: *catalogue
+
+  alert-service:
+    build:
+      context: ./backend
+      args: { SERVICE: alert-service, PORT: 5104 }
+    ports: ["127.0.0.1:${TECHSOLDE_PORT_PREFIX:-}5104:5104"]
+    environment:
+      <<: *registry
+      SERVICE_ADDRESS: alert-service
+      PORT: 5104
+      MONGO_URI: mongodb://mongo:27017/techsolde_studio_alerts
+      IDENTITY_API_URL: http://user-service:3001/api
+      AUTO_SCAN_INTERVAL_MINUTES: 10
+    healthcheck: *health
+    depends_on:
+      <<: *infrastructure
+      promotion-service: { condition: service_healthy }
+
+  gateway:
+    build:
+      context: ./backend/commerce-service/gateway
+      additional_contexts:
+        shared: ./backend/shared
+        commerce: ./backend/commerce-service
+    ports: ["127.0.0.1:${TECHSOLDE_PORT_PREFIX:-}5000:5000"]
+    environment:
+      <<: *registry
+      SERVICE_ADDRESS: gateway
+      PORT: 5000
+    healthcheck: *health
+    depends_on:
+      consul: { condition: service_healthy }
+      user-service: { condition: service_healthy }
+      product-service: { condition: service_healthy }
+      pricing-service: { condition: service_healthy }
+      promotion-service: { condition: service_healthy }
+      alert-service: { condition: service_healthy }
+
+  seed:
+    build: *users
+    command: ["node", "--input-type=module", "-e", "import { seed } from '../scripts/seed.mjs'; await seed('mongodb://mongo:27017', 'techsolde_studio_', 'http://gateway:5000')"]
+    depends_on:
+      gateway: { condition: service_healthy }
+
+  dashboard:
+    build:
+      context: ./frontend/admin-dashboard
+      additional_contexts:
+        csv: ./TechSolde-M3/TechSolde-M3/public
+    ports: ["127.0.0.1:${TECHSOLDE_PORT_PREFIX:-}5180:80"]
+    depends_on:
+      seed: { condition: service_completed_successfully }
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1/"]
+      interval: 10s
+      timeout: 4s
+      retries: 5
+
+volumes:
+  offers-data:
+
+networks:
+  default:
+    driver: bridge

@@ -3,17 +3,17 @@ function reject(response, status, message) {
   return response.status(status).json({ success: false, error: { message } });
 }
 
-async function identity(path, options) {
-  const base = process.env.IDENTITY_API_URL.replace(/\/+$/, '');
+async function identity(path, options, url = process.env.IDENTITY_API_URL) {
+  const base = url.replace(/\/+$/, '');
   return fetch(base + '/auth/' + path, { ...options, redirect: 'error', signal: AbortSignal.timeout(4000) });
 }
 
-export async function requireAdmin(request, response, next) {
-  if (!process.env.IDENTITY_API_URL) return next();
+export async function requireAdmin(request, response, next, url = process.env.IDENTITY_API_URL) {
+  if (!url) return next();
   const authorization = request.get('Authorization');
   if (!/^Bearer \S+$/.test(authorization || '')) return reject(response, 401, 'Sign in as an administrator.');
   try {
-    const result = await identity('me', { headers: { authorization } });
+    const result = await identity('me', { headers: { authorization } }, url);
     if (result.status === 401) return reject(response, 401, 'Sign in again. Your session is invalid or expired.');
     if (!result.ok) return reject(response, 503, 'Identity verification unavailable.');
     const user = await result.json();

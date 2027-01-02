@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 
 test('M1 → catalogue → commande → alerte → remboursement → avis vérifié', async (t) => {
-  const root = 'http://127.0.0.1:3100/api/';
+  const root = (process.env.GATEWAY_URL || 'http://127.0.0.1:3100') + '/api/';
   const code = 'IT' + Date.now();
   let token;
   async function api(path, method = 'GET', data, status = 200) {

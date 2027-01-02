@@ -1,3 +1,4 @@
+import { databaseHealth, listenRegistered } from '../../backend/shared/consul.mjs'
 import { createServer } from 'node:http'
 import { readFileSync } from 'node:fs'
 import { MongoClient } from 'mongodb'
@@ -66,15 +67,15 @@ function createRoutes(auth, promotions, coupons) {
 }
 
 export async function buildServer({
-  uri = process.env.MONGODB_URI || 'mongodb://127.0.0.1:27017',
+  uri = process.env.MONGO_URI || process.env.MONGODB_URI || 'mongodb://127.0.0.1:27017',
   usersUrl = process.env.USERS_URL || 'http://127.0.0.1:3001',
   database = process.env.OFFERS_DB || 'techsolde_promotions',
 } = {}) {
   const client = new MongoClient(uri, { serverSelectionTimeoutMS: 5000 })
   const auth = createAuth(usersUrl)
+  const db = client.db(database)
   let routes
   try {
-    const db = client.db(database)
     routes = createRoutes(auth, await createPromotions(db), await createCoupons(db))
   } catch (error) {
     await client.close()
@@ -108,7 +109,7 @@ export async function buildServer({
   }
 
   const server = createServer(async (req, res) => {
-    if (req.url === '/health') return res.end('OK')
+    if (req.url === '/health') return databaseHealth(res, db)
     const path = req.url.split('?')[0]
     res.setHeader('Cache-Control', 'no-store')
     res.setHeader(
@@ -143,7 +144,5 @@ export async function buildServer({
 
 if (import.meta.main) {
   const server = await buildServer()
-  server.listen(Number(process.env.PORT || 3003), '127.0.0.1', () =>
-    console.log(`TechSolde M3 http://127.0.0.1:${server.address().port}/login`),
-  )
+  listenRegistered(server, 'pricing-service', Number(process.env.PORT || 3003))
 }

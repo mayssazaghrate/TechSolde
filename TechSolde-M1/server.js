@@ -1,3 +1,4 @@
+import { databaseHealth, listenRegistered } from '../backend/shared/consul.mjs'
 import { createServer } from 'node:http'
 import { readFileSync } from 'node:fs'
 import { MongoClient } from 'mongodb'
@@ -73,7 +74,7 @@ assets.set('/openapi.json', {
 })
 
 export async function buildServer({
-  uri = process.env.MONGODB_URI || 'mongodb://127.0.0.1:27017',
+  uri = process.env.MONGO_URI || process.env.MONGODB_URI || 'mongodb://127.0.0.1:27017',
   database,
   password,
   secret = random(),
@@ -209,6 +210,7 @@ export async function buildServer({
       res.statusCode = status
       res.end(JSON.stringify(data))
     }
+    if (method === 'GET' && path === '/health') return databaseHealth(res, db)
     let release
     try {
       if (method === 'GET' && assets.has(path)) {
@@ -388,12 +390,5 @@ if (import.meta.main) {
     password,
     secret: process.env.JWT_SECRET,
   })
-  server.listen(
-    Number(process.env.PORT || (demo ? 3001 : 3000)),
-    '127.0.0.1',
-    () =>
-      console.log(
-        'TechSolde http://127.0.0.1:' + server.address().port + '/login',
-      ),
-  )
+  listenRegistered(server, 'user-service', Number(process.env.PORT || (demo ? 3001 : 3000)))
 }

@@ -1,6 +1,9 @@
 node_modules
 npm-debug.log
-.env
+.env*
+coverage
+Dockerfile*
+docker-compose*
 .git
 .gitignore
 postman

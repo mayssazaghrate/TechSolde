@@ -14,7 +14,7 @@ it('registers an HTTP health check and deregisters the same instance', async () 
   vi.stubGlobal('fetch', api);
   const deregister = await registerService('alert-service', 5004);
   const definition = JSON.parse(api.mock.calls[0][1].body);
-  expect(definition.Check.HTTP).toBe('http://alerts:5004/api/health');
+  expect(definition.Check.HTTP).toBe('http://alerts:5004/health');
   await deregister();
   expect(api.mock.calls[1][0]).toBe('http://registry/v1/agent/service/deregister/' + definition.ID);
 });
